@@ -1,8 +1,7 @@
 """Картинки расширения для консоли Twitch в стиле «Светлояр с лавандой»."""
 import sys,json,os
-H=os.path.dirname(os.path.abspath(__file__));S=H+'/build';os.makedirs(S+'/cv/project',exist_ok=True);os.makedirs(S+'/prev',exist_ok=True);os.chdir(H)
+D=os.path.abspath(sys.argv[1]);H=os.path.dirname(os.path.abspath(__file__));S=H+'/build';os.makedirs(S+'/cv/project',exist_ok=True);os.makedirs(S+'/prev',exist_ok=True);os.chdir(H)
 import d
-D=os.path.abspath(sys.argv[1])
 P='file://'+os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'extension')
 fonts=open(H+'/ff.css').read().replace('url(fonts/','url('+P+'/fonts/')
 def page(n,b): open(f'{S}/{n}.html','w').write(f'<!doctype html><meta charset=utf-8><style>{fonts}body{{margin:0;overflow:hidden}}</style>{b}')
