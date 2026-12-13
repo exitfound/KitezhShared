@@ -23,4 +23,8 @@ PW=$(node -p "require.resolve('playwright')") node shot.cjs build/j6.json
 
 Город рисует `city.py`, кристалл – `base.py`.
 
+## Права
+
+© 2026 exitfound, все права защищены: копировать и использовать содержимое без письменного разрешения нельзя, подробно – в [LICENSE](LICENSE).
+
 Шрифты Alegreya Sans и Alegreya Sans SC – по лицензии SIL OFL, тексты лицензий лежат рядом с ними.
