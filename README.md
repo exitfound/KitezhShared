@@ -6,6 +6,7 @@
 |---|---|
 | Карта бота: команды, лимиты и паузы по статусу зрителя | [сайт](https://exitfound.github.io/KitezhShared/bot-map/), `bot-map/` |
 | Privacy policy расширений KitezhRoll и KitezhRollScreen | [сайт](https://exitfound.github.io/KitezhShared/privacy-policy.html), `privacy-policy.docx` |
+| Условия использования расширений | [сайт](https://exitfound.github.io/KitezhShared/terms-of-use.html) |
 | Страница расширений Twitch «Китеж Roll» | [пример без эфира и с ним](https://exitfound.github.io/KitezhShared/kitezh-roll/extension/panel.html?demo=1), `kitezh-roll/extension/` |
 | Логотип, значок, картинка каталога, скриншот | `kitezh-roll/images/` |
 | Скрипты, которыми нарисованы кристалл, Китеж на дне и картинки | `kitezh-roll/art/` |
