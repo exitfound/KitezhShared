@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Китеж Roll – политика конфиденциальности</title>
+<style>
+/* The privacy policy of the Twitch extensions (docs/EXTENSION.md). System fonts only: the page loads nothing from third parties */
+:root { color-scheme: light; --bg: #e8e1fb; --line: #cfc3f3; --fg: #221d52; --muted: #564d8e; --light: #221d52; --accent: #a53517; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 16px 56px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; color: var(--light); }
+h2 { font-size: 19px; margin: 28px 0 6px; color: var(--accent); }
+p, ul { margin: 8px 0; }
+ul { padding-left: 22px; }
+a { color: #2d5a9c; }
+.note { color: var(--muted); }
+section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<section>
+<h1>Политика конфиденциальности</h1>
+<p class="note">Расширения Twitch «KitezhRoll» и «KitezhRollScreen» · <a href="#en">English version</a></p>
+
+<h2>Коротко</h2>
+<p>Расширение только показывает, как идёт игра <b>!roll</b> в чате канала. Оно не собирает данные о тех, кто его смотрит.</p>
+
+<h2>Что расширение показывает</h2>
+<p>Данные тех, кто сам сыграл в чате канала:</p>
+<ul>
+  <li>ник на Twitch;</li>
+  <li>результат броска и эффекты игры на игроке;</li>
+  <li>титулы за стрим и место в топе месяца.</li>
+</ul>
+<p>Это видят все, кому доступно расширение. Те же сведения бот канала пишет в открытый чат.</p>
+
+<h2>Чего расширение не делает</h2>
+<ul>
+  <li>не просит доступ к аккаунту Twitch и не узнаёт, кто его открыл;</li>
+  <li>не ставит cookie и ничего не сохраняет на устройстве;</li>
+  <li>не использует аналитику и рекламу;</li>
+  <li>не принимает платежи и Bits;</li>
+  <li>не передаёт данные третьим лицам, кроме самого Twitch, на серверах которого оно работает.</li>
+</ul>
+
+<h2>Откуда берутся данные и где хранятся</h2>
+<p>Результаты игры ведёт бот канала в своей базе. В расширение он передаёт только перечисленное выше, через службу настроек расширений Twitch. Там лежит последний снимок игры, каждый новый заменяет прежний.</p>
+<p>Расширение открывается внутри Twitch, и Twitch обрабатывает данные зрителей по <a href="https://www.twitch.tv/p/legal/privacy-notice/">своим правилам</a>.</p>
+
+<h2>Как убрать свои данные</h2>
+<p>Напишите владельцу канала <a href="https://www.twitch.tv/exitfound">twitch.tv/exitfound</a>, и ваши результаты игры удалят.</p>
+
+<h2>Изменения</h2>
+<p>Если расширение начнёт работать с данными иначе, эта страница обновится до выхода новой версии.</p>
+</section>
+
+<section id="en" lang="en">
+<h1>Privacy Policy</h1>
+<p class="note">Twitch extensions “KitezhRoll” and “KitezhRollScreen”</p>
+
+<h2>In short</h2>
+<p>The extension only shows the progress of the <b>!roll</b> game played in the channel's chat. It collects no data about the people viewing it.</p>
+
+<h2>What the extension shows</h2>
+<p>Data of people who chose to play in the channel's chat:</p>
+<ul>
+  <li>their Twitch username;</li>
+  <li>their roll and the game effects on them;</li>
+  <li>their titles for the stream and their place in the monthly top.</li>
+</ul>
+<p>Everyone who can open the extension sees it. The channel's bot posts the same information in the public chat.</p>
+
+<h2>What the extension does not do</h2>
+<ul>
+  <li>it does not ask for access to a Twitch account and does not learn who opened it;</li>
+  <li>it sets no cookies and stores nothing on the device;</li>
+  <li>it uses no analytics or advertising;</li>
+  <li>it takes no payments or Bits;</li>
+  <li>it shares no data with third parties other than Twitch itself, which hosts it.</li>
+</ul>
+
+<h2>Where the data comes from and where it is kept</h2>
+<p>The channel's bot keeps the game's results in its own database. It passes only the items listed above to the extension, through the Twitch Extension Configuration Service. The service holds the latest snapshot of the game, and each new one replaces it.</p>
+<p>The extension runs inside Twitch, which handles viewers' data under <a href="https://www.twitch.tv/p/legal/privacy-notice/">its own privacy notice</a>.</p>
+
+<h2>Removing your data</h2>
+<p>Contact the channel owner at <a href="https://www.twitch.tv/exitfound">twitch.tv/exitfound</a> and your game results will be deleted.</p>
+
+<h2>Changes</h2>
+<p>If the extension starts handling data differently, this page will be updated before the new version is released.</p>
+</section>
+</main>
+</body>
+</html>
