@@ -28,7 +28,7 @@ def out(name,title,css,body):
 def hero(l,r):
     return f'<div class="he">{svg(380,150,"<defs>"+GR%"wa"+"</defs><path d=\'M0 124q24 -9 48 0t48 0 40 -10C176 92 178 22 222 14q26 -7 52 0t52 0 54 -2V150H0Z\' fill=\'url(#wa)\'/><g opacity=\'.75\'><g transform=\'translate(246 96)\'>"+city(150,54,CITY,.36,False)+"</g><g transform=\'translate(112 96)\'>"+city(134,54,CITY,.36,False)+"</g></g>","top:0")}<div class="l"><span>Достойнейший</span><b>{l[0]}</b><em>{l[1]}</em></div><div class="d"><span>Подзаборный</span><b>{r[0]}</b><em>{r[1]}<small>{r[2]}</small></em></div></div>'
 def foot(t): return f'<div class="ft">{svg(380,80,"<path d=\'"+wave(380,9,7,4,80)+"\' fill=\'#1C1B52\'/>","top:0")}<p>{t}</p></div>'
-NOV='Китежанин ноября <b>velesmir</b><br>Подзаборыш ноября <b>domovoy</b>'
+NOV='Достойнейший ноября <b>velesmir</b><br>Подзаборыш ноября <b>domovoy</b>'
 ra=''.join(f'<tr><td class="n">{i}</td><td class="k">{n}</td><td class="f">{", ".join(c)}</td><td class="v">{v}</td></tr>' for i,(n,v,c) in enumerate(P9,1) if 1<i<9)
 a1=head(tabs('Эфир'))+hero(('ladoga_kot',97),('gusli_bro',3,'проклятие,<br>удушение'))+f'<table class="ta"><thead><tr><th colspan="2">Остальные игроки</th><th class="f">Эффекты</th><th class="v">Roll</th></tr></thead><tbody>{ra}</tbody></table>'+foot(NOV)
 M=[('ladoga_kot',3,0),('svetloyar',2,0),('velesmir',1,0),('gusli_bro',0,3),('zvonar_77',0,2),('domovoy',0,1)]
