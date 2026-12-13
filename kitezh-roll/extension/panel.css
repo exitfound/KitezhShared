@@ -88,17 +88,17 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .banner.blessing { background: var(--fx-b); color: var(--ink); }
 
 /* A title on now: a bar of the full width */
-.title { display: flex; align-items: center; gap: 6px; min-height: 46px; border-radius: 10px; padding: 3px 12px; margin-bottom: 4px; }
+.title { display: flex; align-items: center; gap: 6px; min-height: 46px; border-radius: 10px; padding: 3px 10px; margin-bottom: 4px; }
 .title .who { flex: 1; min-width: 0; }
-.title .t { display: block; font-size: 13.5px; line-height: 15px; white-space: nowrap; }
-.title .nick { display: block; font-size: 18px; line-height: 21px; }
+.title .t { display: block; font-size: 13.5px; line-height: 15px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
+.title .nick { display: block; font-size: 18px; line-height: 21px; font-weight: 800; }
 .title .v { font-size: 35px; line-height: 36px; font-weight: 800; text-align: right; }
 .best { background: var(--coral); color: var(--ink); }
 .worst { background: var(--night); color: #fff; }
 .water .worst { background: var(--deep); }
 /* An effect on a holder: a plate with an icon and a word */
 .fx { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12.5px; line-height: 15px; }
-.e { display: inline-flex; align-items: center; gap: 3px; border-radius: 8px; padding: 1px 6px 1px 4px; white-space: nowrap; color: var(--ink); background: var(--fx); }
+.e { display: inline-flex; align-items: center; gap: 3px; border-radius: 8px; padding: 1px 5px 1px 3px; white-space: nowrap; color: var(--ink); background: var(--fx); }
 .e svg { width: 12px; height: 12px; flex: none; }
 .e.c { --fx: var(--fx-c); } .e.s { --fx: var(--fx-s); } .e.b { --fx: var(--fx-b); } .e.w { --fx: var(--fx-w); } .e.f { --fx: var(--fx-f); } .e.l { --fx: var(--fx-l); } .e.k { --fx: var(--fx-k); }
 /* The last stream's titles: two cards side by side */
@@ -155,8 +155,9 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 /* The last month's winners: a row each from edge to edge, in the colours of their titles */
 .past { margin-top: 6px; border-radius: 10px; overflow: hidden; }
 .past p { margin: 0; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; padding: 3px 10px; font-size: 14.5px; line-height: 17px; }
+.past p { font-weight: 700; }
 .past .won { margin-left: auto; text-align: right; }
-.past b { white-space: nowrap; }
+.past b { font-weight: 800; white-space: nowrap; }
 /* Lighter than the water it lies on */
 .water .past .worst { background: #32327e; }
 .note { margin: 6px 3px 0; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
