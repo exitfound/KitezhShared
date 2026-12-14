@@ -109,6 +109,14 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .pair .title .v { font-size: 25px; line-height: 30px; align-self: flex-end; }
 .nick { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The viewer's own nick, seen by them alone: a raspberry plate, a colour no effect or title has */
+.me { display: inline-block; max-width: 100%; border-radius: 6px; padding: 0 6px; background: #b0005a; color: #fff; }
+.title .nick.me, .tile .nick.me, .top .nick.me { width: fit-content; }
+.tile .nick.me { margin-left: -4px; }
+.show-me { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 6px 10px; background: var(--sheet); color: #b0005a; font: 700 14px/1.2 var(--body); cursor: pointer; }
+.show-me:hover { background: #fff; }
+.show-me:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 /* A player: the nick and the roll on top, the effects in a line below. The tile takes their colours – one
    fills it, several split it into equal bands in the order of the words. Every row is as high as the
    highest one, so an effect never changes the size of one tile alone */
@@ -161,6 +169,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 /* Lighter than the water it lies on */
 .water .past .worst { background: #32327e; }
 .note { margin: 6px 3px 0; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
+.note + .tiles { margin-top: 5px; }
 .empty { margin: 0; padding: 24px 16px; text-align: center; font-size: 15px; }
 
 /* A low frame – a phone on its side, a small player – leaves the height to the list */

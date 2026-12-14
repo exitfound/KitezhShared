@@ -26,7 +26,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 <p class="note">Расширения Twitch «KitezhRoll» и «KitezhRollScreen» · <a href="#en">English version</a></p>
 
 <h2>Коротко</h2>
-<p>Расширение только показывает, как идёт игра <b>!roll</b> в чате канала. Оно не собирает данные о тех, кто его смотрит.</p>
+<p>Расширение только показывает, как идёт игра <b>!roll</b> в чате канала. Данных о тех, кто его смотрит, оно не собирает, а ваш ник узнаёт только с вашего разрешения, чтобы выделить его для вас.</p>
 
 <h2>Что расширение показывает</h2>
 <p>Данные участников игры: тех, кто сам сыграл в чате, и тех, кого игра коснулась без их хода. Награда за баллы канала может дать результат другому зрителю, а две массовые награды дают его сразу всем, кто в этот момент есть в списке чата Twitch, включая тех, кто молчит.</p>
@@ -37,9 +37,12 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 </ul>
 <p>Это видят все, кому доступно расширение. Ходы и титулы бот канала пишет и в открытый чат, но участников массовой награды он там по нику не перечисляет: их ники показывает только расширение.</p>
 
+<h2>Если вы нажали «Показать меня в списке»</h2>
+<p>Twitch спросит, можно ли назвать расширению ваш аккаунт. После согласия страница получает от Twitch номер аккаунта, узнаёт у него же ваш ник и выделяет его в списке. Выделение видите только вы. Номер и ник остаются на открытой странице: ни боту, ни владельцу канала она их не передаёт и никуда не записывает. Без согласия всё остальное работает так же. Отозвать его можно в настройках своего аккаунта Twitch.</p>
+<p>Владельцу канала на его канале расширение показывает его ник без запроса.</p>
 <h2>Чего расширение не делает</h2>
 <ul>
-  <li>не просит доступ к аккаунту Twitch и не узнаёт, кто его открыл;</li>
+  <li>не узнаёт, кто его открыл, без согласия зрителя;</li>
   <li>не ставит cookie и ничего не сохраняет на устройстве;</li>
   <li>не использует аналитику и рекламу;</li>
   <li>не принимает платежи и Bits;</li>
@@ -62,7 +65,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 <p class="note">Twitch extensions “KitezhRoll” and “KitezhRollScreen”</p>
 
 <h2>In short</h2>
-<p>The extension only shows the progress of the <b>!roll</b> game played in the channel's chat. It collects no data about the people viewing it.</p>
+<p>The extension only shows the progress of the <b>!roll</b> game played in the channel's chat. It collects no data about the people viewing it, and learns your username only with your permission, to highlight it for you.</p>
 
 <h2>What the extension shows</h2>
 <p>Data of people who are in the game: those who played in the chat, and those the game reached without a move of their own. A channel points reward can give a result to another viewer, and two mass rewards give one to everyone on Twitch's chat list at that moment, silent viewers included.</p>
@@ -73,9 +76,12 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 </ul>
 <p>Everyone who can open the extension sees it. The channel's bot also posts moves and titles in the public chat, but it does not name there the people a mass reward reached: only the extension shows their usernames.</p>
 
+<h2>If you press “Показать меня в списке” (show me in the list)</h2>
+<p>Twitch asks whether it may tell the extension your account. Once you agree, the page gets your account's id from Twitch, asks Twitch for your username and highlights it in the list. Only you see the highlight. The id and the username stay on the open page: it passes them neither to the bot nor to the channel owner, and stores them nowhere. Without your consent everything else works the same. You can withdraw it in your Twitch account settings.</p>
+<p>On their own channel, the channel owner sees their username highlighted without being asked.</p>
 <h2>What the extension does not do</h2>
 <ul>
-  <li>it does not ask for access to a Twitch account and does not learn who opened it;</li>
+  <li>it does not learn who opened it without the viewer's consent;</li>
   <li>it sets no cookies and stores nothing on the device;</li>
   <li>it uses no analytics or advertising;</li>
   <li>it takes no payments or Bits;</li>

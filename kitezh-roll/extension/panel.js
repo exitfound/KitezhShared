@@ -1,7 +1,8 @@
 /* The game's panel: the snapshot from the channel's configuration on open, then every broadcast.
    A broadcast is shown once the stream's video has caught up with it (the viewer's latency from
    onContext), so the panel never names a new title before the viewer sees the throw on stream. */
-// Sample data for ?demo=1, for ?demo=off (no stream) and for a look at the page outside Twitch
+// Sample data for ?demo=1, for ?demo=off (no stream) and for a look at the page outside Twitch; with
+// ?me=<nick> the page takes the viewer for that player, with ?ask=1 it asks who they are
 var DEMO = {
   v: 1, live: true, max: 100, best: ['ladoga_kot', 97], worst: ['gusli_bro', 3], mass: null, more: 0,
   players: [['ladoga_kot', 97, ''], ['svetloyar', 81, 'sl'], ['pereplut', 74, ''], ['velesmir', 64, 'f'], ['bereginya', 58, 'b'],
@@ -19,7 +20,7 @@ var DEMO = {
     best: 'Достойнейший китежанин:', worst: 'Подзаборный китежанин:',
     bestShort: 'Достойнейший:', worstShort: 'Подзаборный:',
     nobody: 'Пока никто не бросал Roll', turn: 'Твой ход', how: '!roll в чате',
-    more: 'и ещё {n}', players: ['игрок', 'игрока', 'игроков'],
+    more: '… и ещё {n}', showMe: 'Показать меня в списке', players: ['игрок', 'игрока', 'игроков'],
     waiting: 'Ждём данные игры…',
     effects: { c: 'Проклятие', s: 'Щит', b: 'Благодать', w: 'Оберег', f: 'Удержание', l: 'Удача', k: 'Удушение' },
     mass: { agony: 'АГОНИЯ ЧЕРНОМИРЬЯ: Roll у всех ниже', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: Roll у всех выше' },
@@ -33,6 +34,9 @@ var DEMO = {
   };
   // The video's lag behind the broadcast is capped: a stale context must not freeze the panel
   var MAX_DELAY_MS = 30000;
+
+  // The players under the two titles, the highest roll first; the rest are only counted
+  var SHOWN = 10;
 
   // How long a changed number runs
   var COUNT_MS = 700;
@@ -48,6 +52,8 @@ var DEMO = {
   var before = null;
   // The broadcasts waiting for the video, and when the last of them is due
   var state = null, delayMs = 0, timers = [], dueAt = 0;
+  // The viewer's own login, whose account id it belongs to, and whether they can be asked who they are
+  var me = null, myId = null, canAsk = false;
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
@@ -59,7 +65,9 @@ var DEMO = {
   function monthOf(m) { return TEXT.monthsOf[Number(String(m).slice(5, 7)) - 1] || m; }
   function monthName(m) { return TEXT.months[Number(String(m).slice(5, 7)) - 1] || m; }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  function nicks(list) { return list.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(' · '); }
+  // The viewer's own nick stands out wherever it is, for them alone
+  function nickname(nick) { return '<span class="nick' + (nick === me ? ' me' : '') + '">' + esc(nick) + '</span>'; }
+  function nicks(list) { return list.map(function (n) { return '<b' + (n === me ? ' class="me"' : '') + '>' + esc(n) + '</b>'; }).join(' · '); }
 
   // «6 стримов»: the Russian form a number asks for
   function count(n, forms) {
@@ -111,7 +119,7 @@ var DEMO = {
     // A new holder: a gleam over the best title, the worst goes under the water for a moment
     var moved = !before ? '' : before[kind] !== holder[0] ? (kind === 'best' ? ' crowned' : ' sunk')
       : rollBefore(holder[0]) !== holder[1] ? ' fresh' : '';
-    return '<div class="title ' + kind + moved + '"><div class="who"><span class="t">' + esc(label) + '</span><span class="nick">' + esc(holder[0]) + '</span></div>'
+    return '<div class="title ' + kind + moved + '"><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
       + plates(fx, holder[0]) + value(holder[1], rollBefore(holder[0])) + '</div>';
   }
 
@@ -121,7 +129,7 @@ var DEMO = {
     var poured = !!before && was.join('') !== fx.join('');
     return '<div class="tile' + (from !== undefined && from !== player[1] ? ' fresh' : '') + '"' + bands(poured ? was : fx) + '>'
       + (poured ? '<i class="pour"' + bands(fx) + '></i>' : '')
-      + '<span class="nick">' + esc(player[0]) + '</span>' + value(player[1], from)
+      + nickname(player[0]) + value(player[1], from)
       + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + fx.map(function (c, i) {
         // The dot stays on the line of the word before it
         return '<span>' + esc(TEXT.effects[c]) + (i < fx.length - 1 ? ' <b>•</b>' : '') + '</span>';
@@ -149,10 +157,23 @@ var DEMO = {
       return titleBar(t[0], s.live ? TEXT[t[0]] : TEXT[t[0] + 'Short'], t[1], s.live ? effects(player) : []);
     }).join('');
     html += s.live ? bars : '<div class="pair">' + bars + '</div>';
-    html += '<div class="tiles' + (s.live ? '' : ' flat') + '">' + s.players.filter(function (p) { return holders.indexOf(p[0]) < 0; }).map(function (p) {
-      return tile(s.live ? p : [p[0], p[1], '']);
-    }).join('') + (s.live ? turn(false, true) : '') + '</div>';
-    return html + (s.more > 0 ? '<p class="note">' + esc(fill(TEXT.more, { n: s.more })) + '</p>' : '');
+    var others = s.players.filter(function (p) { return holders.indexOf(p[0]) < 0; });
+    // The viewer sees themselves below the shown ones too, on a tile of their own past the count
+    var own = others.slice(SHOWN).filter(function (p) { return p[0] === me; });
+    var rest = Math.max(0, others.length - SHOWN) - own.length + (s.more || 0);
+    var shown = others.slice(0, SHOWN), invite = s.live ? turn(false, true) : '';
+    if (rest + own.length > 0) {
+      html += tiles(shown, '', s.live) + (rest ? '<p class="note">' + esc(fill(TEXT.more, { n: rest })) + '</p>' : '');
+      if (own.length || invite) html += tiles(own, invite, s.live);
+    } else {
+      html += tiles(shown, invite, s.live);
+    }
+    return html + (canAsk ? '<button type="button" class="show-me">' + esc(TEXT.showMe) + '</button>' : '');
+  }
+  function tiles(players, after, live) {
+    return '<div class="tiles' + (live ? '' : ' flat') + '">' + players.map(function (p) {
+      return tile(live ? p : [p[0], p[1], '']);
+    }).join('') + after + '</div>';
   }
 
   // ---------- the month ----------
@@ -168,7 +189,7 @@ var DEMO = {
   function top(kind, label, places, more) {
     var rows = places.map(function (p) {
       var tag = p[3] === 'd' ? TEXT.boardDrawn : p[3] === 'l' ? TEXT.boardLatest : '';
-      return '<p><span class="who"><span class="nick">' + esc(p[0]) + '</span>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '')
+      return '<p><span class="who">' + nickname(p[0]) + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '')
         + '</span>' + value('×' + p[1]) + '</p>';
     }).join('') || '<p class="none">' + esc(TEXT.boardNobody) + '</p>';
     if (more > 0) rows += '<p class="none">' + esc(fill(TEXT.more, { n: more })) + '</p>';
@@ -277,7 +298,42 @@ var DEMO = {
     timers.push(setTimeout(function () { timers.shift(); apply(s); }, dueAt - now));
   }
 
+  // ---------- the viewer ----------
+  function know(login, ask) {
+    if (login === me && ask === canAsk) return;
+    me = login;
+    canAsk = ask;
+    // Nothing in the game moved: the list is drawn anew without its animations
+    before = null;
+    render();
+  }
+  // Who is watching, if they let the extension know: Twitch gives the account's id, its API the login
+  // the snapshot names players by. Called anew with every token, so a failed request is repeated
+  function recognise(auth) {
+    var id = window.Twitch.ext.viewer.role === 'broadcaster' ? auth.channelId : window.Twitch.ext.viewer.id;
+    if (!id) {
+      myId = null;
+      // A viewer without an account («A…») has nobody to show
+      know(null, String(auth.userId).charAt(0) === 'U');
+      return;
+    }
+    if (id === myId) return;
+    know(null, false);
+    fetch('https://api.twitch.tv/helix/users?id=' + encodeURIComponent(id), {
+      headers: { 'Authorization': 'Extension ' + auth.helixToken, 'Client-Id': auth.clientId }
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (answer) {
+      var user = answer && answer.data && answer.data[0];
+      if (!user) return;
+      myId = id;
+      know(user.login, false);
+    }).catch(function () {});
+  }
+
   $('name').textContent = TEXT.name;
+  // Twitch asks the viewer itself; a «yes» comes back through onAuthorized
+  $('body').addEventListener('click', function (event) {
+    if (event.target.classList.contains('show-me') && ext) ext.actions.requestIdShare();
+  });
   // Once poured, the new colours are the tile's own: the old ones would show as a rim at its edge
   $('sky').addEventListener('animationend', function (event) {
     var el = event.target;
@@ -293,6 +349,8 @@ var DEMO = {
   var ext = window.Twitch && window.Twitch.ext;
   if (params.get('demo') || !ext) {
     if (params.get('demo') === 'off') DEMO.live = false;
+    me = params.get('me');
+    canAsk = params.get('ask') === '1';
     apply(window.KITEZH_DEMO || DEMO);
     return;
   }
@@ -300,6 +358,7 @@ var DEMO = {
     var lag = Number(context && context.hlsLatencyBroadcaster);
     delayMs = isFinite(lag) && lag > 0 ? Math.min(lag * 1000, MAX_DELAY_MS) : 0;
   });
+  ext.onAuthorized(recognise);
   ext.configuration.onChanged(function () {
     var segment = ext.configuration.broadcaster;
     apply(segment && parse(segment.content));
