@@ -52,7 +52,7 @@ var DEMO = {
   var before = null;
   // The broadcasts waiting for the video, and when the last of them is due
   var state = null, delayMs = 0, timers = [], dueAt = 0;
-  // The viewer's own login, whose account id it belongs to, and whether they can be asked who they are
+  // The viewer's own login, their account id, and whether they can be asked who they are
   var me = null, myId = null, canAsk = false;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -281,6 +281,7 @@ var DEMO = {
     if (!s || JSON.stringify(s) === JSON.stringify(state)) return;
     before = s.live && !document.hidden ? remember(state) : null;
     state = s;
+    if (ext) me = ownNick(s);
     render();
   }
   // A broadcast waits for the video. The newest one always ends up on screen: one shown at once drops
@@ -307,26 +308,22 @@ var DEMO = {
     before = null;
     render();
   }
-  // Who is watching, if they let the extension know: Twitch gives the account's id, its API the login
-  // the snapshot names players by. Called anew with every token, so a failed request is repeated
+  // The viewer's login: the nick in the snapshot that stands by their account id
+  function ownNick(s) {
+    var ids = (s && s.ids) || {};
+    return (myId && Object.keys(ids).filter(function (nick) { return ids[nick] === myId; })[0]) || null;
+  }
+  // Who is watching, if they let the extension know. Read from the token Twitch signs: the app on a
+  // phone gives no token for Twitch's API, so the login cannot be asked for there
   function recognise(auth) {
-    var id = window.Twitch.ext.viewer.role === 'broadcaster' ? auth.channelId : window.Twitch.ext.viewer.id;
-    if (!id) {
-      myId = null;
-      // A viewer without an account («A…») has nobody to show
-      know(null, String(auth.userId).charAt(0) === 'U');
-      return;
-    }
-    if (id === myId) return;
-    know(null, false);
-    fetch('https://api.twitch.tv/helix/users?id=' + encodeURIComponent(id), {
-      headers: { 'Authorization': 'Extension ' + auth.helixToken, 'Client-Id': auth.clientId }
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (answer) {
-      var user = answer && answer.data && answer.data[0];
-      if (!user) return;
-      myId = id;
-      know(user.login, false);
-    }).catch(function () {});
+    var claims = {};
+    try {
+      claims = JSON.parse(atob(auth.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    } catch (e) { /* a token of another shape names nobody */ }
+    // The streamer is never asked on their own channel
+    myId = claims.user_id || (claims.role === 'broadcaster' ? claims.channel_id : null) || null;
+    // A viewer without an account («A…») has nobody to show
+    know(ownNick(state), !myId && String(auth.userId).charAt(0) === 'U');
   }
 
   $('name').textContent = TEXT.name;
