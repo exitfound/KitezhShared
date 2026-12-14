@@ -4,7 +4,7 @@
 
 | Что | Где |
 |---|---|
-| Карта бота: команды, лимиты и паузы по статусу зрителя | [сайт](https://exitfound.github.io/KitezhShared/bot-map/), `bot-map/` |
+| Карта бота: команды, лимиты и паузы по статусу зрителя | [сайт](https://exitfound.github.io/KitezhShared/bot-map/), `bot-map/`; числа в `numbers.js` пишет `task pages` из репозитория бота, руками его не править |
 | Privacy policy расширений KitezhRoll и KitezhRollScreen | [сайт](https://exitfound.github.io/KitezhShared/privacy-policy.html), `privacy-policy.docx` |
 | Условия использования расширений | [сайт](https://exitfound.github.io/KitezhShared/terms-of-use.html) |
 | Страница расширений Twitch «Китеж Roll» | [пример без эфира и с ним](https://exitfound.github.io/KitezhShared/kitezh-roll/extension/panel.html?demo=1), `kitezh-roll/extension/` |
