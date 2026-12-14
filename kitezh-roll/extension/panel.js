@@ -46,7 +46,8 @@ var DEMO = {
   var mobile = params.get('platform') === 'mobile';
   // The state on screen before the new one, for what moves; null – nothing may move
   var before = null;
-  var state = null, delayMs = 0, timers = [];
+  // The broadcasts waiting for the video, and when the last of them is due
+  var state = null, delayMs = 0, timers = [], dueAt = 0;
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
@@ -94,7 +95,8 @@ var DEMO = {
   // Only a change the viewer is there for moves: not the first snapshot, not the start or end of a stream
   function remember(s) {
     if (!s || !s.live) return null;
-    var players = {};
+    // No prototype: a nick such as «constructor» would find an inherited property
+    var players = Object.create(null);
     s.players.forEach(function (p) { players[p[0]] = p; });
     return { players: players, best: s.best && s.best[0], worst: s.worst && s.worst[0] };
   }
@@ -127,16 +129,18 @@ var DEMO = {
       + '</div>';
   }
 
-  function turn(wide) {
+  // The invitation to play; offline there is no game to call to, only that nobody played
+  function turn(wide, live) {
     return '<div class="tile turn' + (wide ? ' wide' : '') + '"><span class="nick">' + esc(wide ? TEXT.nobody : TEXT.turn)
-      + '</span><span class="line">' + esc(TEXT.how) + '</span></div>';
+      + '</span>' + (live ? '<span class="line">' + esc(TEXT.how) + '</span>' : '') + '</div>';
   }
 
   function streamPart(s) {
     var html = s.live ? '' : '<h2>' + esc(TEXT.lastStream) + '<span>'
       + (s.players.length ? esc(count(s.players.length + (s.more || 0), TEXT.players)) : '') + '</span></h2>';
-    if (s.mass && TEXT.mass[s.mass]) html += '<div class="banner ' + s.mass + '">' + esc(TEXT.mass[s.mass]) + '</div>';
-    if (!s.players.length) return html + '<div class="tiles">' + turn(true) + '</div>';
+    // A mass flask works for minutes of a stream: past it the plate would hang until the next one
+    if (s.live && s.mass && TEXT.mass[s.mass]) html += '<div class="banner ' + s.mass + '">' + esc(TEXT.mass[s.mass]) + '</div>';
+    if (!s.players.length) return html + '<div class="tiles">' + turn(true, s.live) + '</div>';
     var titles = [['best', s.best], ['worst', s.worst]].filter(function (t) { return t[1]; });
     var holders = titles.map(function (t) { return t[1][0]; });
     var bars = titles.map(function (t) {
@@ -147,7 +151,7 @@ var DEMO = {
     html += s.live ? bars : '<div class="pair">' + bars + '</div>';
     html += '<div class="tiles' + (s.live ? '' : ' flat') + '">' + s.players.filter(function (p) { return holders.indexOf(p[0]) < 0; }).map(function (p) {
       return tile(s.live ? p : [p[0], p[1], '']);
-    }).join('') + (s.live ? turn(false) : '') + '</div>';
+    }).join('') + (s.live ? turn(false, true) : '') + '</div>';
     return html + (s.more > 0 ? '<p class="note">' + esc(fill(TEXT.more, { n: s.more })) + '</p>' : '');
   }
 
@@ -258,11 +262,19 @@ var DEMO = {
     state = s;
     render();
   }
-  // A broadcast waits for the video; a later one never overtakes an earlier one
+  // A broadcast waits for the video. The newest one always ends up on screen: one shown at once drops
+  // those still waiting, and a shorter delay never puts a later one before an earlier one
   function later(s) {
     if (!s) return;
-    if (!delayMs || !s.live) { apply(s); return; }
-    timers.push(setTimeout(function () { timers.shift(); apply(s); }, delayMs));
+    if (!delayMs || !s.live) {
+      timers.splice(0).forEach(clearTimeout);
+      dueAt = 0;
+      apply(s);
+      return;
+    }
+    var now = performance.now();
+    dueAt = Math.max(dueAt, now + delayMs);
+    timers.push(setTimeout(function () { timers.shift(); apply(s); }, dueAt - now));
   }
 
   $('name').textContent = TEXT.name;
