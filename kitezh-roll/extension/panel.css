@@ -170,6 +170,11 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .water .past .worst { background: #32327e; }
 .note { margin: 6px 3px 0; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
 .note + .tiles { margin-top: 5px; }
+.stale { margin: 0 3px 6px; font-size: 14px; font-weight: 700; }
+.refresh { display: block; min-width: 130px; margin: 0 auto 10px; border: 0; border-radius: 8px; padding: 7px 14px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--body); cursor: pointer; }
+.refresh:hover { background: #352e78; }
+.refresh:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.stale + .refresh { margin: 0 3px 8px; }
 .empty { margin: 0; padding: 24px 16px; text-align: center; font-size: 15px; }
 
 /* A low frame – a phone on its side, a small player – leaves the height to the list */

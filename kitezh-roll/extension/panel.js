@@ -21,9 +21,10 @@ var DEMO = {
     bestShort: 'Достойнейший:', worstShort: 'Подзаборный:',
     nobody: 'Пока никто не бросал Roll', turn: 'Твой ход', how: '!roll в чате',
     more: '… и ещё {n}', showMe: 'Показать меня в списке', players: ['игрок', 'игрока', 'игроков'],
-    waiting: 'Ждём данные игры…',
+    waiting: 'Ждём данные игры…', noLink: 'Нет связи с игрой, пробуем снова', lost: 'Связь потеряна',
+    stale: 'Нет связи с игрой, данные могли устареть', refresh: 'Обновить',
     effects: { c: 'Проклятие', s: 'Щит', b: 'Благодать', w: 'Оберег', f: 'Удержание', l: 'Удача', k: 'Удушение' },
-    mass: { agony: 'АГОНИЯ ЧЕРНОМИРЬЯ: Roll у всех ниже', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: Roll у всех выше' },
+    mass: { agony: 'КРУГОВЕРТЬ ЧЕРНОМИРЬЯ: Roll у всех ниже', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: Roll у всех выше' },
     now: '{month}:', final: 'Итоги за {month}:', streams: ['стрим', 'стрима', 'стримов'],
     left: 'ещё {n} {days}', days: ['день', 'дня', 'дней'], lastDay: 'последний день',
     boardBest: 'Достойнейшие', boardWorst: 'Подзаборные', boardNobody: 'пока никого',
@@ -37,6 +38,16 @@ var DEMO = {
 
   // The players under the two titles, the highest roll first; the rest are only counted
   var SHOWN = 10;
+
+  // The bot broadcasts at least every 10 s while it runs, so silence is a lost connection: after this
+  // long the page says so, and after the longer pause it loads itself anew for a fresh token, a fresh
+  // snapshot and a new subscription. Twitch now and then opens a page without the channel's segment,
+  // which a reload gives: an empty page reloads once a broadcast is overdue. Between streams the bot
+  // may simply be off: the page stays quiet
+  var LOST_MS = 50000;
+  var RELOAD_MS = { empty: 15000, live: 120000, offline: 900000 }, RELOAD_MAX_MS = 3600000;
+  // How often the silence is measured
+  var WATCH_MS = 5000;
 
   // How long a changed number runs
   var COUNT_MS = 700;
@@ -54,6 +65,8 @@ var DEMO = {
   var state = null, delayMs = 0, timers = [], dueAt = 0;
   // The viewer's own login, their account id, and whether they can be asked who they are
   var me = null, myId = null, canAsk = false;
+  // The last broadcast, the reloads since one came, and whether the page says the connection is lost
+  var heardAt = Date.now(), tries = 0, lost = false;
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
@@ -220,19 +233,21 @@ var DEMO = {
     var live = $('live');
     live.hidden = $('water').hidden = !state;
     if (!state) {
-      $('sky').innerHTML = '<p class="empty">' + esc(TEXT.waiting) + '</p>';
+      $('sky').innerHTML = '<p class="empty">' + esc(lost ? TEXT.noLink : TEXT.waiting) + '</p>' + (lost ? refresh() : '');
       return;
     }
-    live.classList.toggle('on', !!state.live);
-    live.textContent = state.live ? TEXT.live : TEXT.offline;
+    live.classList.toggle('on', !!state.live && !lost);
+    live.textContent = lost ? TEXT.lost : state.live ? TEXT.live : TEXT.offline;
     var parts = [streamPart(state), monthPart(state)], body = $('body'), scroll = body.scrollTop;
     if (!state.live && parts[1]) parts.reverse();
-    $('sky').innerHTML = parts[0];
+    $('sky').innerHTML = (lost ? '<p class="stale">' + esc(TEXT.stale) + '</p>' + refresh() : '') + parts[0];
     $('under').innerHTML = parts[1];
     settle();
     body.scrollTop = scroll;
     countUp();
   }
+
+  function refresh() { return '<button type="button" class="refresh">' + esc(TEXT.refresh) + '</button>'; }
 
   // A changed number runs to its new value; a screen reader waits for the last one
   function countUp() {
@@ -281,6 +296,8 @@ var DEMO = {
     if (!s || JSON.stringify(s) === JSON.stringify(state)) return;
     before = s.live && !document.hidden ? remember(state) : null;
     state = s;
+    // Between streams silence says nothing about the connection
+    if (!s.live) lost = false;
     if (ext) me = ownNick(s);
     render();
   }
@@ -288,7 +305,8 @@ var DEMO = {
   // those still waiting, and a shorter delay never puts a later one before an earlier one
   function later(s) {
     if (!s) return;
-    if (!delayMs || !s.live) {
+    // A page with nothing to show does not wait either
+    if (!state || !delayMs || !s.live) {
       timers.splice(0).forEach(clearTimeout);
       dueAt = 0;
       apply(s);
@@ -297,6 +315,37 @@ var DEMO = {
     var now = performance.now();
     dueAt = Math.max(dueAt, now + delayMs);
     timers.push(setTimeout(function () { timers.shift(); apply(s); }, dueAt - now));
+  }
+
+  // ---------- the connection ----------
+  // The count of reloads lives in the frame's history entry, which a reload keeps and nothing stores
+  function keepTries(n) {
+    tries = n;
+    try { history.replaceState({ tries: n }, ''); } catch (e) { /* counted anew after the reload */ }
+  }
+  function heard() {
+    heardAt = Date.now();
+    if (tries) keepTries(0);
+    tell(false);
+  }
+  function tell(now) {
+    if (now === lost) return;
+    lost = now;
+    before = null;
+    render();
+  }
+  function reload() {
+    keepTries(tries + 1);
+    location.reload();
+  }
+  // A page nobody sees waits: it is measured again as soon as it is looked at
+  function watch() {
+    if (document.hidden) return;
+    var quiet = Date.now() - heardAt, offline = !!state && !state.live;
+    tell(!offline && (tries > 0 || (!!state && quiet > LOST_MS)));
+    // Each reload that brought no broadcast doubles the pause, so a bot that is off does not make the page blink
+    var pause = RELOAD_MS[!state ? 'empty' : offline ? 'offline' : 'live'] * Math.pow(2, tries);
+    if (quiet > Math.min(pause, RELOAD_MAX_MS)) reload();
   }
 
   // ---------- the viewer ----------
@@ -330,6 +379,7 @@ var DEMO = {
   // Twitch asks the viewer itself; a «yes» comes back through onAuthorized
   $('body').addEventListener('click', function (event) {
     if (event.target.classList.contains('show-me') && ext) ext.actions.requestIdShare();
+    if (event.target.classList.contains('refresh')) reload();
   });
   // Once poured, the new colours are the tile's own: the old ones would show as a rim at its edge
   $('sky').addEventListener('animationend', function (event) {
@@ -345,6 +395,8 @@ var DEMO = {
 
   var ext = window.Twitch && window.Twitch.ext;
   if (params.get('demo') || !ext) {
+    // Twitch's helper is loaded outside Twitch too: the demo is not its page, and ?me= names the viewer
+    ext = null;
     if (params.get('demo') === 'off') DEMO.live = false;
     me = params.get('me');
     canAsk = params.get('ask') === '1';
@@ -356,11 +408,21 @@ var DEMO = {
     delayMs = isFinite(lag) && lag > 0 ? Math.min(lag * 1000, MAX_DELAY_MS) : 0;
   });
   ext.onAuthorized(recognise);
+  // The segment is the snapshot of when the page opened: a broadcast that came before it is newer
+  var broadcast = false;
   ext.configuration.onChanged(function () {
     var segment = ext.configuration.broadcaster;
-    apply(segment && parse(segment.content));
+    if (!broadcast) apply(segment && parse(segment.content));
   });
-  ext.listen('broadcast', function (_target, _type, message) { later(parse(message)); });
+  ext.listen('broadcast', function (_target, _type, message) {
+    heard();
+    var s = parse(message);
+    if (s) broadcast = true;
+    later(s);
+  });
+  tries = (history.state && history.state.tries) || 0;
+  setInterval(watch, WATCH_MS);
+  document.addEventListener('visibilitychange', watch);
   render();
 })();
 
