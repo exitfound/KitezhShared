@@ -8,7 +8,7 @@ var DEMO = {
   // [nick, roll, effects with minutes, own throws, free Roll left]: «c55» – curse, max 55; «c25/18» – on the floor,
   // 18 min.; «l12/8» – luck 12 min., 8% for the top on the next throw; any other letter – its minutes
   players: [['ladoga_kot', 97, '', 7, 0], ['svetloyar', 81, 's22l12/8', 5, 1], ['pereplut', 74, '', 4, 0], ['velesmir', 64, 'f9', 6, 0],
-    ['bereginya', 58, 'b41', 3, 1], ['zvonar_77', 40, '', 9, 0], ['domovoy', 22, 'w17', 2, 2], ['lesovik', 15, 'w26k6', 5, 0], ['gusli_bro', 3, 'c25/18k11', 8, 0]],
+    ['bereginya', 58, 'b41', 3, 1], ['zvonar_77', 40, 'g52', 9, 0], ['domovoy', 22, 'g41/45', 2, 2], ['lesovik', 15, 'w26k6', 5, 0], ['gusli_bro', 3, 'c25/18k11', 8, 0]],
   month: { m: '2026-12', final: false, streams: 6, more: [0, 0],
     best: [['ladoga_kot', 3, 1, ''], ['svetloyar', 2, 2, ''], ['velesmir', 1, 3, '']],
     worst: [['gusli_bro', 3, 1, ''], ['zvonar_77', 2, 2, ''], ['domovoy', 1, 3, '']],
@@ -16,7 +16,8 @@ var DEMO = {
     all: [['ladoga_kot', 3, 0, 6], ['svetloyar', 2, 0, 5], ['velesmir', 1, 0, 6], ['gusli_bro', 0, 3, 4], ['zvonar_77', 0, 2, 6],
       ['domovoy', 0, 1, 3], ['bereginya', 0, 0, 5], ['pereplut', 0, 0, 2], ['lesovik', 0, 0, 4]] },
   last: { m: '2026-11', best: ['velesmir'], worst: ['domovoy'] },
-  rules: { curse: [75, 10, 25, 30], full: { c: 30, s: 30, b: 60, w: 30, f: 15, l: 15, k: 15 }, luck: [50, 2, 20], choke: 10, min: 1 }
+  rules: { curse: [75, 10, 25, 30], full: { c: 30, g: 60, s: 30, b: 60, w: 30, f: 15, l: 15, k: 15 }, luck: [50, 2, 20], choke: 10, min: 1,
+    perk: 60, mass: [10, 25, 50, 90, 75] }
 };
 DEMO.sum = { day: '2026-12-15', minutes: 72, throws: 31, curses: 4, flasks: 5, rerolls: 6, shields: 2, cleanses: 1,
   hundred: [], one: [['gusli_bro', 1]], thrower: ['zvonar_77', 9], villain: ['pereplut', 3], cursed: ['gusli_bro', 2],
@@ -39,10 +40,10 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     best: 'Достойнейший китежанин:', worst: 'Подзаборный китежанин:',
     bestShort: 'Достойнейший:', worstShort: 'Подзаборный:',
     nobody: 'Пока никто не бросал Roll', turn: 'Твой ход', how: '!roll в чате',
-    more: '… и ещё {n}', showMe: 'Показать меня в списке', players: ['игрок', 'игрока', 'игроков'],
+    more: '… и ещё {n}', showMe: 'Показать меня в списке.', players: ['игрок', 'игрока', 'игроков'],
     waiting: 'Ждём данные игры…', noLink: 'Нет связи с игрой, пробуем снова', lost: 'Связь потеряна',
     stale: 'Нет связи с игрой, данные могли устареть', refresh: 'Обновить',
-    effects: { c: 'Проклятие', s: 'Щит', b: 'Благодать', w: 'Оберег', f: 'Удержание', l: 'Удача', k: 'Удушение' },
+    effects: { c: 'Проклятие', g: 'Сглаз', s: 'Щит', b: 'Благодать', w: 'Оберег', f: 'Удержание', l: 'Удача', k: 'Удушение' },
     mass: { agony: 'КРУГОВЕРТЬ ЧЕРНОМИРЬЯ: Roll у всех ниже', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: Roll у всех выше' },
     now: '{month}:', final: 'Итоги за {month}:', streams: ['стрим', 'стрима', 'стримов'],
     left: 'ещё {n} {days}', days: ['день', 'дня', 'дней'], lastDay: 'последний день',
@@ -51,22 +52,35 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     rBest: 'Достойнейший {month}:', rBestMany: 'Достойнейшие {month}:', rWorst: 'Подзаборыш {month}:', rWorstMany: 'Подзаборыши {month}:',
     months: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
     tabs: { now: 'Игра', me: 'Я', sum: 'Итоги' }, sumLive: 'Этот эфир:', sumGoing: 'идёт {h} ч {m} мин.',
-    min: '{n} мин.', chance: 'шанс {max}: {n}%',
-    legend: 'Что значат эффекты', tapHint: 'Нажми на игрока с эффектом – подсказка',
+    min: '{n} мин.', ceil: 'макс. {n}', moreFx: '+{n} ещё', chance: 'шанс {max}: {n}%',
+    legend: 'ВОЗМОЖНЫЕ ЭФФЕКТЫ', legendHead: 'Что означает каждый эффект:', tapHint: 'Нажмите на игрока, чтобы узнать эффект:',
+    groups: { fx: 'На игроке:', mass: 'На всех в чате:', titles: 'Титулы эфира:' },
+    massName: { agony: 'КРУГОВЕРТЬ ЧЕРНОМИРЬЯ', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА' },
+    massHint: {
+      agony: 'Всем в чате выпадает Roll, значение которого не превышает {top} в момент броска. С шансом {pct}% каждого накрывает ПРОКЛЯТИЕ, которое пробивает любую защиту. Следующие {min} мин. новый Roll не может быть выше {throwTop}, а перебросы, ПРОКЛЯТИЯ, ЩИТЫ и ОЧИЩЕНИЯ недоступны. УДАЧА слабее вдвое, УДУШЕНИЕ сильнее вдвое, а уже лежащее ПРОКЛЯТИЕ удваивается – падение вдвое медленнее, на дне оно держится вдвое дольше.',
+      blessing: 'Всем в чате выпадает Roll, значение которого не может быть ниже {floor} в момент броска. Каждый игрок получает ЩИТ или ОЧИЩЕНИЕ с равной вероятностью. Тот, кто проклят, всегда получает ОЧИЩЕНИЕ. УДУШЕНИЕ и УДЕРЖАНИЕ спадают. Следующие {min} мин. новый Roll не может быть ниже {throwFloor}, а перебросы, ПРОКЛЯТИЯ, ЩИТЫ и ОЧИЩЕНИЯ недоступны. УДАЧА сильнее вдвое, УДУШЕНИЕ слабее вдвое, а уже имеющиеся ЩИТ, БЛАГОДАТЬ и ОБЕРЕГ удваиваются.'
+    },
+    titleName: { best: 'Достойнейший китежанин', worst: 'Подзаборный китежанин' },
+    titleHint: {
+      best: 'Самый высокий Roll эфира среди всех. При равном значении титул забирает тот, кто выбил его последним. При сохранении титула до конца стрима на следующем эфире будет получен эффект БЛАГОДАТЬ на {perk} мин. с первого появления в чате.',
+      worst: 'Самый низкий Roll эфира среди всех. При равном значении титул забирает тот, кто выбил его последним. При сохранении титула до конца стрима на следующем эфире будет получен эффект СГЛАЗ на {perk} мин. с первого появления в чате.'
+    },
+    waits: 'Ожидание броска для получения эффекта:', massOn: 'Действует массовый эффект {name}',
     hints: {
-      c: 'Roll проклятого не выше максимума, а максимум падает на {step} с каждым его броском: {top} → {floor}. На {floor} проклятие держится {hold} мин. и спадает. Щит его не держит, снимает ОЧИЩЕНИЕ.',
-      s: 'Купленный щит: чужой переброс его Roll не берёт. ПРОКЛЯТИЕ щит пробивает.',
-      b: 'Щит достойнейшего китежанина прошлого эфира: чужой переброс его Roll не берёт.',
-      w: 'После ОЧИЩЕНИЯ: проклясть нельзя, пока держится оберег.',
-      f: 'ФЛАСКА ОБМЕНА поменяла его Roll с чужим. Пока держится удержание, сам он не бросает, а чужой переброс его Roll не берёт.',
-      l: 'ФЛАСКА УДАЧИ: свои Roll от {floor}, и с каждым броском растёт шанс выбить ровно {max}: +{step}% за бросок, до {cap}%. Проклясть нельзя.',
-      k: 'ФЛАСКА УДУШЕНИЯ: каждую минуту Roll теряет {step}, что бы он ни выбил.'
+      g: 'ПРОКЛЯТИЕ подзаборного китежанина, полученное за прошлый эфир. Ложится на первый бросок по тебе и дальше работает как ПРОКЛЯТИЕ: ЩИТ его не останавливает, а ОЧИЩЕНИЕ способно снять эффект.',
+      c: 'Максимальный Roll проклятого во время действия эффекта – {top}, и он падает на {step} пунктов с каждым новым броском по нему: {top} → {floor}. Пока максимум не дошёл до {floor}, ПРОКЛЯТИЕ действует бессрочно. По достижении {floor} ПРОКЛЯТИЕ держится ещё {hold} мин., после чего спадает. ЩИТ его не останавливает, снять эффект может ОЧИЩЕНИЕ.',
+      s: 'Купленный ЩИТ спасает от чужого переброса по тебе, а ФЛАСКА ОБМЕНА не выберет тебя в пару. ПРОКЛЯТИЕ пробивает ЩИТ.',
+      b: 'ЩИТ достойнейшего китежанина, полученный за прошлый эфир. Спасает от чужого переброса по тебе, а ФЛАСКА ОБМЕНА не выберет тебя в пару.',
+      w: 'После ОЧИЩЕНИЯ тебя нельзя проклясть повторно, пока держится ОБЕРЕГ. Пробить его может только КРУГОВЕРТЬ ЧЕРНОМИРЬЯ.',
+      f: 'ФЛАСКА ОБМЕНА меняет Roll выпившего местами с Roll случайного игрока, и на обоих накладывается УДЕРЖАНИЕ. Пока оно держится, оба не могут бросать Roll, зато чужой переброс их не берёт. ПРОКЛЯТИЕ при этом действует.',
+      l: 'ФЛАСКА УДАЧИ позволяет бросать Roll с минимальным значением в {floor}. С каждым новым броском растёт шанс выбить {max}: +{step}% за бросок, вплоть до {cap}%. Пока действует эффект, тебя нельзя проклясть. Несколько ФЛАСОК УДАЧИ складываются: минимум выше, шанс растёт быстрее, а эффект держится {dur} мин. после последней выпитой ФЛАСКИ. Если ПРОКЛЯТИЕ легло раньше, УДАЧА ждёт, пока оно не спадёт.',
+      k: 'ФЛАСКА УДУШЕНИЯ каждую минуту отнимает {step} очков от твоего текущего Roll, каким бы оно ни было, вплоть до {min}. Действие прекращается с окончанием эффекта или при срабатывании БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА. Каждое следующее УДУШЕНИЕ отнимает ещё {step} в минуту и продлевает эффект: он держится {dur} мин. после последней выпитой ФЛАСКИ.'
     },
     close: 'Закрыть', noFx: 'Эффектов нет',
     // The viewer's own tab
-    myRoll: 'Твой Roll', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего – от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
-    myFx: 'На тебе:', noRoll: 'Ты ещё не бросал Roll в этом эфире', meAsk: 'Покажи себя, и здесь будет твоя карточка: Roll, место, эффекты и их минуты. Видишь её только ты.',
-    meLogin: 'Войди в Twitch, чтобы увидеть свою карточку', myMonth: 'Мой {month}:', myStreams: 'Кол-во игровых стримов: {n}', myCount: '{title}:', myPlace: 'Место в топе:',
+    myRoll: 'Твой Roll:', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего:', toBestOf: 'от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
+    myFx: 'На тебе:', noRoll: 'Ты ещё не совершал бросок Roll в рамках этого эфира.', meAsk: 'Необходимо дать разрешение на демонстрацию своего ника, чтобы увидеть информацию о своём Roll, эффектах, месте в рейтинге и т.д.',
+    meLogin: 'Необходимо войти в Twitch, чтобы увидеть свою карточку.', myMonth: 'Мой {month}:', myStreams: 'Кол-во игровых стримов: {n}', myCount: '{title}:', myPlace: 'Место в топе:',
     myBest: 'Достойнейший', myWorst: 'Подзаборный', myLast: 'Итог за этот стрим:', throwsRow: 'Бросков за эфир:', freeRow: 'Бесплатных Roll:',
     // The stream's results
     sumHead: 'Итоги эфира:', sumWhen: '{day}, {h} ч {m} мин.', sumDay: '{day}', allPlayers: 'Все игроки:',
@@ -118,8 +132,9 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   var $ = function (id) { return document.getElementById(id); };
   // The panel under the stream splits the game into tabs; the window on the video keeps its one screen
   var anchor = params.get('anchor') || 'panel', tabbed = anchor === 'panel';
+  document.body.classList.toggle('tabbed', tabbed);
   // The open tab, when the snapshot on screen came (its minutes count from it), whose hint is open
-  var tab = params.get('tab') || 'now', gotAt = Date.now(), sheetFor = null;
+  var tab = params.get('tab') || 'now', gotAt = Date.now(), sheetFor = null, sheetHtml = null;
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -156,18 +171,50 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (n === null) return null;
     return Math.max(1, n - Math.floor((Date.now() - gotAt) / 60000));
   }
+  // The curse carries its ceiling first and its minutes second; every other effect, the evil eye
+  // included, its minutes first
   function minutesOf(c, e) { return c === 'c' ? left(e.m) : left(e.n); }
   // The game's settings the hints name; a snapshot without them is an older game's, and the demo's stand in
   function rules() { return (state && state.rules) || DEMO.rules; }
   function playerOf(nick) { return state ? state.players.filter(function (p) { return p[0] === nick; })[0] : null; }
+  // The panel names each effect with its minutes, «Щит 22 мин.», the falling curse with its ceiling,
+  // «Проклятие макс. 55»; the window on the video keeps the plain names
+  function fxText(c, e) {
+    var name = TEXT.effects[c];
+    if (!tabbed || !e) return name;
+    if (c === 'c') return name + ' ' + (e.m !== null ? fill(TEXT.min, { n: left(e.m) }) : fill(TEXT.ceil, { n: e.n }));
+    return e.n === null ? name : name + ' ' + fill(TEXT.min, { n: left(e.n) });
+  }
+  // On a tile the name stands left and its minutes right, in one column for every player
+  function fxRowText(c, e) {
+    var full = fxText(c, e), name = TEXT.effects[c];
+    if (full === name) return esc(name);
+    return '<i>' + esc(name) + '</i><em>' + esc(full.slice(name.length + 1)) + '</em>';
+  }
+  // In the panel the effects go by the minutes they have left, the soonest to end first; a falling
+  // curse, which has no end yet, comes last. The window on the video keeps the game's order
+  function soonest(fx, info) {
+    if (!tabbed) return fx;
+    return fx.map(function (c, i) { return { c: c, i: i, m: info[c] ? minutesOf(c, info[c]) : null }; })
+      .sort(function (a, b) { return (a.m === null) - (b.m === null) || (a.m || 0) - (b.m || 0) || a.i - b.i; })
+      .map(function (x) { return x.c; });
+  }
+  function same(a, b) { return a.slice().sort().join('') === b.slice().sort().join(''); }
+  // In the panel a tile names three effects at most and a title four, so a busy player does not
+  // stretch the row: past that the last line counts the rest, which the hint lists
+  var TILE_FX = 3, TITLE_FX = 4;
+  function capped(fx, most) {
+    if (!tabbed || fx.length <= most) return { shown: fx, rest: 0 };
+    return { shown: fx.slice(0, most - 1), rest: fx.length - most + 1 };
+  }
   // Only the panel's tiles open a hint: the window on the video stays as it is
   function hintable(nick, fx) { return tabbed && fx.length ? ' data-hint="' + esc(nick) + '" tabindex="0" role="button"' : ''; }
   // Title holders carry their effects as coloured plates, the other players name them in a line
   function plates(fx, nick) {
-    var was = fxBefore(nick);
-    return fx.length ? '<span class="fx">' + fx.map(function (c) {
-      return '<span class="e ' + c + (before && was.indexOf(c) < 0 ? ' new' : '') + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(TEXT.effects[c]) + '</span>';
-    }).join('') + '</span>' : '';
+    var was = fxBefore(nick), cap = capped(soonest(fx, fxInfo(playerOf(nick))), TITLE_FX);
+    return fx.length ? '<span class="fx">' + cap.shown.map(function (c) {
+      return '<span class="e ' + c + (before && was.indexOf(c) < 0 ? ' new' : '') + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(fxText(c, fxInfo(playerOf(nick))[c])) + '</span>';
+    }).join('') + (cap.rest ? '<span class="e more">' + esc(fill(TEXT.moreFx, { n: cap.rest })) + '</span>' : '') + '</span>' : '';
   }
   // The tile's ground: each effect's colour over an equal share of its width
   function bands(fx) {
@@ -197,26 +244,27 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
   function fxBefore(nick) { return effects(before && before.players[nick]); }
 
-  function titleBar(kind, label, holder, fx) {
+  function titleBar(kind, label, holder, fx, tap) {
     // A new holder: a gleam over the best title, the worst goes under the water for a moment
     var moved = !before ? '' : before[kind] !== holder[0] ? (kind === 'best' ? ' crowned' : ' sunk')
       : rollBefore(holder[0]) !== holder[1] ? ' fresh' : '';
-    return '<div class="title ' + kind + moved + '"' + hintable(holder[0], fx) + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
+    return '<div class="title ' + kind + moved + (tabbed && fx.length ? ' has-fx' : '') + '"' + hintable(holder[0], tap ? [kind] : fx) + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
       + plates(fx, holder[0]) + value(holder[1], rollBefore(holder[0])) + '</div>';
   }
 
   function tile(player) {
-    var fx = effects(player), was = fxBefore(player[0]), from = rollBefore(player[0]);
+    var fx = soonest(effects(player), fxInfo(player)), was = fxBefore(player[0]), from = rollBefore(player[0]);
     // The old colours stay below while the new ones pour over them
-    var poured = !!before && was.join('') !== fx.join('');
+    var poured = !!before && !same(was, fx), info = fxInfo(player), cap = capped(fx, TILE_FX);
     return '<div class="tile' + (from !== undefined && from !== player[1] ? ' fresh' : '') + '"' + bands(poured ? was : fx)
       + hintable(player[0], fx) + '>'
       + (poured ? '<i class="pour"' + bands(fx) + '></i>' : '')
       + nickname(player[0]) + value(player[1], from)
-      + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + fx.map(function (c, i) {
-        // The dot stays on the line of the word before it
-        return '<span>' + esc(TEXT.effects[c]) + (i < fx.length - 1 ? ' <b>•</b>' : '') + '</span>';
-      }).join(' ') + '</span>' : '')
+      + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + cap.shown.map(function (c, i) {
+        // The dot stays on the line of the word before it; in the panel each effect with its minutes
+        // takes a line of its own
+        return '<span>' + (tabbed ? fxRowText(c, info[c]) : esc(TEXT.effects[c])) + (i < fx.length - 1 && !tabbed ? ' <b>•</b>' : '') + '</span>';
+      }).join(' ') + (cap.rest ? ' <span class="more">' + esc(fill(TEXT.moreFx, { n: cap.rest })) + '</span>' : '') + '</span>' : '')
       + '</div>';
   }
 
@@ -230,14 +278,18 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     var html = s.live ? '' : '<h2>' + esc(TEXT.lastStream) + '<span>'
       + (s.players.length ? esc(count(s.players.length + (s.more || 0), TEXT.players)) : '') + '</span></h2>';
     // A mass flask works for minutes of a stream: past it the plate would hang until the next one
-    if (s.live && s.mass && TEXT.mass[s.mass]) html += '<div class="banner ' + s.mass + '">' + esc(TEXT.mass[s.mass]) + '</div>';
+    if (s.live && s.mass && TEXT.mass[s.mass]) {
+      var massLeft = tabbed && typeof s.massMin === 'number' ? left(s.massMin) : null;
+      html += '<div class="banner ' + s.mass + '"' + (massLeft !== null ? ' data-hint="!' + s.mass + '" tabindex="0" role="button"' : '') + '>'
+        + '<span>' + esc(massLeft !== null ? fill(TEXT.massOn, { name: TEXT.massName[s.mass] }) : TEXT.mass[s.mass]) + '</span>' + (massLeft !== null ? '<b>' + esc(fill(TEXT.min, { n: massLeft })) + '</b>' : '') + '</div>';
+    }
     if (!s.players.length) return html + '<div class="tiles">' + turn(true, s.live) + '</div>';
     var titles = [['best', s.best], ['worst', s.worst]].filter(function (t) { return t[1]; });
     var holders = titles.map(function (t) { return t[1][0]; });
     var bars = titles.map(function (t) {
       var player = s.players.filter(function (p) { return p[0] === t[1][0]; })[0];
       // Past the stream the effects say nothing, and the cards are half as wide
-      return titleBar(t[0], s.live ? TEXT[t[0]] : TEXT[t[0] + 'Short'], t[1], s.live ? effects(player) : []);
+      return titleBar(t[0], s.live ? TEXT[t[0]] : TEXT[t[0] + 'Short'], t[1], s.live ? effects(player) : [], s.live);
     }).join('');
     html += s.live ? bars : '<div class="pair">' + bars + '</div>';
     var others = s.players.filter(function (p) { return holders.indexOf(p[0]) < 0; });
@@ -315,9 +367,34 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function hintText(c) {
     var r = rules(), curse = r.curse;
     var vars = c === 'c' ? { top: curse[0], step: curse[1], floor: curse[2], hold: curse[3] }
-      : c === 'l' ? { floor: r.luck[0], step: r.luck[1], cap: r.luck[2], max: state ? state.max : 100 }
-      : c === 'k' ? { step: r.choke } : {};
+      : c === 'g' ? { perk: r.perk }
+      : c === 'l' ? { floor: r.luck[0], step: r.luck[1], cap: r.luck[2], max: state ? state.max : 100, dur: r.full.l }
+      : c === 'k' ? { step: r.choke, min: r.min, dur: r.full.k } : {};
     return fill(TEXT.hints[c], vars);
+  }
+  function massText(kind) {
+    var r = rules(), m = r.mass;
+    return fill(TEXT.massHint[kind], { top: m[0], throwTop: m[1], pct: m[2], floor: m[3], throwFloor: m[4], min: r.full.f });
+  }
+  function plate(cls, icon, name) {
+    return '<span class="e ' + cls + '">' + (icon ? '<svg aria-hidden="true"><use href="#i-' + icon + '"/></svg>' : '') + esc(name) + '</span>';
+  }
+  // A legend entry: the plate and the start of its text as far as it fits, the whole text opens under them
+  function legendRow(cls, icon, name, text) {
+    return '<details class="lg"><summary>' + plate(cls, icon, name) + '<span class="tag">' + esc(text) + '</span></summary><p>' + esc(text) + '</p></details>';
+  }
+  function legend() {
+    var r = rules();
+    return '<h2>' + esc(TEXT.legendHead) + '</h2>'
+      + '<h3 class="group">' + esc(TEXT.groups.fx) + '</h3>' + Object.keys(TEXT.effects).map(function (c) {
+        return legendRow(c, c, TEXT.effects[c], hintText(c));
+      }).join('')
+      + '<h3 class="group">' + esc(TEXT.groups.mass) + '</h3>' + ['agony', 'blessing'].map(function (k) {
+        return legendRow(k, '', TEXT.massName[k], massText(k));
+      }).join('')
+      + '<h3 class="group">' + esc(TEXT.groups.titles) + '</h3>' + ['best', 'worst'].map(function (k) {
+        return legendRow(k, '', TEXT.titleName[k], fill(TEXT.titleHint[k], { perk: r.perk }));
+      }).join('');
   }
   function fxRow(c, e) {
     var mins = e ? minutesOf(c, e) : null, extra = '', full = rules().full[c];
@@ -325,13 +402,14 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     var html = '<div class="fxrow"><div class="fxtop"><span class="e ' + c + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(TEXT.effects[c]) + '</span>'
       + extra + (mins !== null ? '<span class="left">' + esc(fill(TEXT.min, { n: mins })) + '</span>' : '') + '</div>';
     if (mins !== null && full) html += '<div class="bar ' + c + '"><i style="width:' + Math.round(100 * Math.min(1, mins / full)) + '%"></i></div>';
-    if (c === 'c' && e) html += ladder(e);
+    if (c === 'c' && e) html += ladder(e.m !== null ? rules().curse[2] : e.n);
+    if (c === 'g' && e) html += e.m !== null ? ladder(e.m) : '<p class="waits">' + esc(TEXT.waits) + '</p>';
     return html + '<p>' + esc(hintText(c)) + '</p></div>';
   }
   // The curse's way down: the maxima passed, the one now, the ones ahead. A doubled curse falls by
   // smaller steps: the step at or below its ceiling stands for it
-  function ladder(e) {
-    var curse = rules().curse, steps = [], now = e.m !== null ? curse[2] : e.n, mark = false;
+  function ladder(now) {
+    var curse = rules().curse, steps = [], mark = false;
     for (var n = curse[0]; n > curse[2]; n -= curse[1]) steps.push(n);
     steps.push(curse[2]);
     // Seven marks at most fit the card
@@ -342,21 +420,42 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       return '<span class="' + (n > now ? 'gone' : here ? 'now' : '') + '">' + n + '</span>';
     }).join('<i></i>') + '</div>';
   }
-  function sheet(what) {
+  // again – a redraw of the open sheet: nothing moves if its text is the same, otherwise the card keeps
+  // its scroll and its opened entries, and does not slide in anew
+  function sheet(what, again) {
     sheetFor = what;
     var box = $('sheet'), html;
     if (what === '?') {
-      html = '<h2>' + esc(TEXT.legend) + '</h2>' + Object.keys(TEXT.effects).map(function (c) { return fxRow(c, null); }).join('');
+      html = legend();
+    } else if (what.charAt(0) === '!') {
+      var kind = what.slice(1), mins = state && state.mass === kind ? left(state.massMin === undefined ? null : state.massMin) : null;
+      if (!TEXT.massName[kind] || mins === null) { closeSheet(); return; }
+      html = '<div class="fxrow"><div class="fxtop">' + plate(kind, '', TEXT.massName[kind]) + '<span class="left">' + esc(fill(TEXT.min, { n: mins })) + '</span></div>'
+        + '<div class="bar ' + kind + '"><i style="width:' + Math.round(100 * Math.min(1, mins / rules().full.f)) + '%"></i></div><p>' + esc(massText(kind)) + '</p></div>';
     } else {
       var p = playerOf(what), info = fxInfo(p);
       if (!p) { closeSheet(); return; }
-      html = '<h2>' + nickname(p[0]) + '<span class="v">' + esc(p[1]) + '</span></h2>'
-        + (effects(p).map(function (c) { return fxRow(c, info[c]); }).join('') || '<p class="none">' + esc(TEXT.noFx) + '</p>');
+      var held = state.best && state.best[0] === p[0] ? 'best' : state.worst && state.worst[0] === p[0] ? 'worst' : null;
+      var title = held ? '<div class="fxrow"><div class="fxtop">' + plate(held, '', TEXT.titleName[held]) + '</div><p>'
+        + esc(fill(TEXT.titleHint[held], { perk: rules().perk })) + '</p></div>' : '';
+      html = '<h2>' + nickname(p[0]) + '<span class="v">' + esc(p[1]) + '</span></h2>' + title
+        + (soonest(effects(p), info).map(function (c) { return fxRow(c, info[c]); }).join('') || (title ? '' : '<p class="none">' + esc(TEXT.noFx) + '</p>'));
     }
-    box.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + html + '<button type="button" class="close">' + esc(TEXT.close) + '</button></div>';
+    html = '<div class="card" role="dialog" aria-modal="true">' + html + '<button type="button" class="close">' + esc(TEXT.close) + '</button></div>';
+    var card = box.querySelector('.card');
+    if (again && card && html === sheetHtml) return;
+    var scroll = again && card ? card.scrollTop : 0;
+    var opened = again && card ? Array.prototype.map.call(card.querySelectorAll('details'), function (d) { return d.open; }) : [];
+    box.innerHTML = sheetHtml = html;
+    card = box.querySelector('.card');
+    if (again) {
+      card.classList.add('still');
+      Array.prototype.forEach.call(card.querySelectorAll('details'), function (d, i) { d.open = !!opened[i]; });
+      card.scrollTop = scroll;
+    }
     box.hidden = false;
   }
-  function closeSheet() { sheetFor = null; $('sheet').hidden = true; }
+  function closeSheet() { sheetFor = sheetHtml = null; $('sheet').hidden = true; }
 
   // ---------- the viewer's own tab ----------
   function mePart(s) {
@@ -369,15 +468,17 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (i < 0) {
       return '<div class="mecard ask"><p class="big">' + esc(TEXT.noRoll) + '</p>' + (s.live ? '<p>' + esc(TEXT.how) + '</p>' : '') + '</div>';
     }
-    var p = s.players[i], fx = effects(p), info = fxInfo(p);
+    var p = s.players[i], info = fxInfo(p), fx = soonest(effects(p), info);
     var isBest = s.best && s.best[0] === me, isWorst = s.worst && s.worst[0] === me;
     var kind = isBest ? ' best' : isWorst ? ' worst' : '';
-    var status = isBest ? TEXT.youBest : isWorst ? TEXT.youWorst : s.live && s.best ? fill(TEXT.toBest, { n: s.best[1] }) : '';
+    // The title the viewer holds, or what it takes live, as the first strip under the card
+    var status = isBest ? '<p class="best"><span>' + esc(TEXT.youBest) + '</span></p>'
+      : isWorst ? '<p class="worst"><span>' + esc(TEXT.youWorst) + '</span></p>'
+      : s.live && s.best ? '<p><span>' + esc(TEXT.toBest) + '</span><b>' + esc(fill(TEXT.toBestOf, { n: s.best[1] })) + '</b></p>' : '';
     var html = '<div class="mecard' + kind + '"><div class="mehead"><div class="who"><span class="t">' + esc(s.live ? TEXT.myRoll : TEXT.myLast) + '</span>'
       + nickname(me) + '<span class="sub">' + esc(fill(TEXT.place, { n: i + 1, of: s.players.length + (s.more || 0) })) + '</span></div>'
       + '<span class="v">' + esc(p[1]) + '</span></div>'
-      + (status ? '<p class="status">' + esc(status) + '</p>' : '')
-      + '</div><div class="rows"><p><span>' + esc(TEXT.throwsRow) + '</span><b>' + (p[3] || 0) + '</b></p>'
+      + '</div><div class="rows">' + status + '<p><span>' + esc(TEXT.throwsRow) + '</span><b>' + (p[3] || 0) + '</b></p>'
       + (s.live && typeof p[4] === 'number' ? '<p><span>' + esc(TEXT.freeRow) + '</span><b>' + p[4] + '</b></p>' : '') + '</div>';
     if (s.live) {
       html += '<h2>' + esc(TEXT.myFx) + '</h2>' + (fx.length ? fx.map(function (c) { return fxRow(c, info[c]); }).join('') : '<p class="note">' + esc(TEXT.noFx) + '</p>');
@@ -465,7 +566,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
         : tab === 'sum' ? [sumPart(state), allPart(state)]
         : [streamPart(state) + (state.live ? legendButton() : ''), monthPart(state)];
       if (tab === 'now' && !state.live && parts[1]) parts.reverse();
-      if (sheetFor) sheet(sheetFor);
+      if (sheetFor) sheet(sheetFor, true);
     } else {
       parts = [streamPart(state), monthPart(state)];
       if (!state.live && parts[1]) parts.reverse();
@@ -627,7 +728,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (event.target === $('sheet') || event.target.classList.contains('close')) closeSheet();
   });
   // The minutes on the viewer's tab and in a hint count down between snapshots
-  setInterval(function () { if (tabbed && state && state.live && (tab === 'me' || sheetFor)) { before = null; render(); } }, 20000);
+  setInterval(function () { if (tabbed && state && state.live) { before = null; render(); } }, 20000);
   // Once poured, the new colours are the tile's own: the old ones would show as a rim at its edge
   $('sky').addEventListener('animationend', function (event) {
     var el = event.target;
@@ -645,6 +746,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     // Twitch's helper is loaded outside Twitch too: the demo is not its page, and ?me= names the viewer
     ext = null;
     var demo = params.get('demo') === 'off' ? DEMO_OFF : DEMO;
+    if (params.get('mass')) { demo.mass = params.get('mass'); demo.massMin = 12; }
     me = params.get('me');
     canAsk = params.get('ask') === '1';
     apply(window.KITEZH_DEMO || demo);

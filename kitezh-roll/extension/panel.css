@@ -275,3 +275,39 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .flask.agony { background: #6a4fb8; color: #fff; }
 .pair .title { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .sheet .card { animation: none; } }
+
+/* The panel's effects with their minutes: one a line on a tile, under the nick on a title */
+.tabbed .tile .line span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tabbed .tile .line i { font-style: normal; }
+.tabbed .tile .line em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabbed .title.has-fx { flex-wrap: wrap; row-gap: 0; }
+.tabbed .title.has-fx .fx { order: 1; width: 100%; flex-direction: row; flex-wrap: wrap; gap: 4px; margin: 1px 0 5px; }
+.tabbed .tile .line .more { font-weight: 800; color: var(--soft); }
+.title .e.more { background: rgba(255, 255, 255, .78); color: var(--ink); padding-left: 7px; font-weight: 800; }
+.rows p.best { background: var(--coral); }
+.rows p.worst { background: #32327e; color: #fff; }
+.fxtop .e { text-transform: uppercase; letter-spacing: .02em; }
+
+/* The evil eye, the mass flasks and the titles as plates; the legend's folded entries */
+:root { --fx-g: #c7b9d6; }
+.e.g { --fx: var(--fx-g); }
+.bar.g { --b: #8f6fb0; } .bar.agony { --b: #6a4fb8; } .bar.blessing { --b: #e0aa1a; }
+.e.agony { --fx: #6a4fb8; color: #fff; } .e.blessing { --fx: var(--fx-b); }
+.e.best { --fx: var(--coral); } .e.worst { --fx: var(--night); color: #fff; }
+.fxtop .e.agony, .fxtop .e.blessing, .fxtop .e.best, .fxtop .e.worst { padding-left: 7px; }
+.banner { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.banner b { font-weight: 800; white-space: nowrap; }
+.waits { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--soft); }
+.sheet .group { margin: 10px 3px 2px; font-size: 13px; line-height: 16px; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+.lg { border-top: 1px solid var(--line); }
+.lg summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 6px 20px 6px 3px; cursor: pointer; list-style: none; }
+.lg summary::-webkit-details-marker { display: none; }
+.lg summary::after { content: '›'; position: absolute; right: 4px; top: 50%; margin-top: -10px; font-size: 18px; line-height: 20px; color: var(--soft); transition: transform .15s; }
+.lg[open] summary::after { transform: rotate(90deg); }
+.lg summary .e { font-size: 13px; line-height: 16px; padding: 2px 7px 2px 4px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.lg summary .e.agony, .lg summary .e.blessing, .lg summary .e.best, .lg summary .e.worst { padding-left: 7px; }
+.lg summary .e svg { width: 13px; height: 13px; }
+.lg .tag { flex: 1 1 110px; min-width: 0; font-size: 13px; line-height: 16px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg[open] .tag { visibility: hidden; }
+.lg p { margin: 0 3px 8px; font-size: 13.5px; line-height: 17px; }
+.sheet .card.still { animation: none; }
