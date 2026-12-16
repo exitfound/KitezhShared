@@ -5,13 +5,32 @@
 // ?me=<nick> the page takes the viewer for that player, with ?ask=1 it asks who they are
 var DEMO = {
   v: 1, live: true, max: 100, best: ['ladoga_kot', 97], worst: ['gusli_bro', 3], mass: null, more: 0,
-  players: [['ladoga_kot', 97, ''], ['svetloyar', 81, 'sl'], ['pereplut', 74, ''], ['velesmir', 64, 'f'], ['bereginya', 58, 'b'],
-    ['zvonar_77', 40, ''], ['domovoy', 22, 'w'], ['lesovik', 15, 'wk'], ['gusli_bro', 3, 'ck']],
+  // [nick, roll, effects with minutes, own throws, free Roll left]: «c55» – curse, max 55; «c25/18» – on the floor,
+  // 18 min.; «l12/8» – luck 12 min., 8% for the top on the next throw; any other letter – its minutes
+  players: [['ladoga_kot', 97, '', 7, 0], ['svetloyar', 81, 's22l12/8', 5, 1], ['pereplut', 74, '', 4, 0], ['velesmir', 64, 'f9', 6, 0],
+    ['bereginya', 58, 'b41', 3, 1], ['zvonar_77', 40, '', 9, 0], ['domovoy', 22, 'w17', 2, 2], ['lesovik', 15, 'w26k6', 5, 0], ['gusli_bro', 3, 'c25/18k11', 8, 0]],
   month: { m: '2026-12', final: false, streams: 6, more: [0, 0],
     best: [['ladoga_kot', 3, 1, ''], ['svetloyar', 2, 2, ''], ['velesmir', 1, 3, '']],
-    worst: [['gusli_bro', 3, 1, ''], ['zvonar_77', 2, 2, ''], ['domovoy', 1, 3, '']] },
-  last: { m: '2026-11', best: ['velesmir'], worst: ['domovoy'] }
+    worst: [['gusli_bro', 3, 1, ''], ['zvonar_77', 2, 2, ''], ['domovoy', 1, 3, '']],
+    // Every player of the month: [nick, best titles, worst titles, streams played]
+    all: [['ladoga_kot', 3, 0, 6], ['svetloyar', 2, 0, 5], ['velesmir', 1, 0, 6], ['gusli_bro', 0, 3, 4], ['zvonar_77', 0, 2, 6],
+      ['domovoy', 0, 1, 3], ['bereginya', 0, 0, 5], ['pereplut', 0, 0, 2], ['lesovik', 0, 0, 4]] },
+  last: { m: '2026-11', best: ['velesmir'], worst: ['domovoy'] },
+  rules: { curse: [75, 10, 25, 30], full: { c: 30, s: 30, b: 60, w: 30, f: 15, l: 15, k: 15 }, luck: [50, 2, 20], choke: 10, min: 1 }
 };
+DEMO.sum = { day: '2026-12-15', minutes: 72, throws: 31, curses: 4, flasks: 5, rerolls: 6, shields: 2, cleanses: 1,
+  hundred: [], one: [['gusli_bro', 1]], thrower: ['zvonar_77', 9], villain: ['pereplut', 3], cursed: ['gusli_bro', 2],
+  shielded: ['svetloyar', 2], cleansed: ['lesovik', 1], blessed: ['bereginya', 2], flask: ['luck', 3] };
+// The same stream after it ended: its results instead of the effects
+var DEMO_OFF = JSON.parse(JSON.stringify(DEMO));
+DEMO_OFF.live = false;
+DEMO_OFF.players.forEach(function (p) { p[2] = ''; });
+// Past ten players the rest are only counted
+DEMO_OFF.players.splice(8, 0, ['vodyanoy', 12, '', 2, 1], ['kikimora', 11, '', 4, 0], ['leshy_77', 9, '', 3, 0],
+  ['polkan', 8, '', 1, 2], ['zhar_ptica', 6, '', 2, 1], ['bayun', 4, '', 5, 0]);
+DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, throws: 63, curses: 7, flasks: 9, rerolls: 12, shields: 4, cleanses: 2,
+  hundred: [['ladoga_kot', 2]], one: [['gusli_bro', 2], ['domovoy', 1]], thrower: ['zvonar_77', 14], villain: ['pereplut', 4], cursed: ['gusli_bro', 3],
+  shielded: ['svetloyar', 3], cleansed: ['lesovik', 2], blessed: ['bereginya', 3], flask: ['choke', 4] });
 (function () {
   'use strict';
 
@@ -31,6 +50,35 @@ var DEMO = {
     boardDrawn: 'жребий', boardLatest: 'последним',
     rBest: 'Достойнейший {month}:', rBestMany: 'Достойнейшие {month}:', rWorst: 'Подзаборыш {month}:', rWorstMany: 'Подзаборыши {month}:',
     months: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    tabs: { now: 'Игра', me: 'Я', sum: 'Итоги' }, sumLive: 'Этот эфир:', sumGoing: 'идёт {h} ч {m} мин.',
+    min: '{n} мин.', chance: 'шанс {max}: {n}%',
+    legend: 'Что значат эффекты', tapHint: 'Нажми на игрока с эффектом – подсказка',
+    hints: {
+      c: 'Roll проклятого не выше максимума, а максимум падает на {step} с каждым его броском: {top} → {floor}. На {floor} проклятие держится {hold} мин. и спадает. Щит его не держит, снимает ОЧИЩЕНИЕ.',
+      s: 'Купленный щит: чужой переброс его Roll не берёт. ПРОКЛЯТИЕ щит пробивает.',
+      b: 'Щит достойнейшего китежанина прошлого эфира: чужой переброс его Roll не берёт.',
+      w: 'После ОЧИЩЕНИЯ: проклясть нельзя, пока держится оберег.',
+      f: 'ФЛАСКА ОБМЕНА поменяла его Roll с чужим. Пока держится удержание, сам он не бросает, а чужой переброс его Roll не берёт.',
+      l: 'ФЛАСКА УДАЧИ: свои Roll от {floor}, и с каждым броском растёт шанс выбить ровно {max}: +{step}% за бросок, до {cap}%. Проклясть нельзя.',
+      k: 'ФЛАСКА УДУШЕНИЯ: каждую минуту Roll теряет {step}, что бы он ни выбил.'
+    },
+    close: 'Закрыть', noFx: 'Эффектов нет',
+    // The viewer's own tab
+    myRoll: 'Твой Roll', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего – от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
+    myFx: 'На тебе:', noRoll: 'Ты ещё не бросал Roll в этом эфире', meAsk: 'Покажи себя, и здесь будет твоя карточка: Roll, место, эффекты и их минуты. Видишь её только ты.',
+    meLogin: 'Войди в Twitch, чтобы увидеть свою карточку', myMonth: 'Мой {month}:', myStreams: 'Кол-во игровых стримов: {n}', myCount: '{title}:', myPlace: 'Место в топе:',
+    myBest: 'Достойнейший', myWorst: 'Подзаборный', myLast: 'Итог за этот стрим:', throwsRow: 'Бросков за эфир:', freeRow: 'Бесплатных Roll:',
+    // The stream's results
+    sumHead: 'Итоги эфира:', sumWhen: '{day}, {h} ч {m} мин.', sumDay: '{day}', allPlayers: 'Все игроки:',
+    stats: [['throws', ['Roll', 'Roll', 'Roll']], ['curses', ['проклятие', 'проклятия', 'проклятий']], ['flasks', ['фласка', 'фласки', 'фласок']],
+      ['rerolls', ['переброс', 'переброса', 'перебросов']], ['shields', ['щит', 'щита', 'щитов']], ['cleanses', ['очищение', 'очищения', 'очищений']]],
+    rec: { hundred: 'Выбил {max}:', one: 'Выбил {min}:', thrower: 'Больше всех Roll:', villain: 'Главный вредитель:', cursed: 'Самый проклятый:',
+      shielded: 'Чаще всех защищался:', cleansed: 'Чаще всех очищался:', blessed: 'Чаще всех благословлялся:',
+      flask: 'Фласка стрима:' },
+    // A record's count: the forms of its word, or a fixed tail
+    recOf: { thrower: ['Roll', 'Roll', 'Roll'], villain: ['прокл.', 'прокл.', 'прокл.'], cursed: ['раз', 'раза', 'раз'],
+      shielded: ['щит', 'щита', 'щитов'], cleansed: ['раз', 'раза', 'раз'], blessed: ['раз', 'раза', 'раз'] },
+    flasks: { swap: 'ОБМЕН', luck: 'УДАЧА', choke: 'УДУШЕНИЕ', agony: 'КРУГОВЕРТЬ', blessing: 'БЛАГОСЛОВЕНИЕ' },
     monthsOf: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
   };
   // The video's lag behind the broadcast is capped: a stale context must not freeze the panel
@@ -68,6 +116,10 @@ var DEMO = {
   // The last broadcast, the reloads since one came, and whether the page says the connection is lost
   var heardAt = Date.now(), tries = 0, lost = false;
   var $ = function (id) { return document.getElementById(id); };
+  // The panel under the stream splits the game into tabs; the window on the video keeps its one screen
+  var anchor = params.get('anchor') || 'panel', tabbed = anchor === 'panel';
+  // The open tab, when the snapshot on screen came (its minutes count from it), whose hint is open
+  var tab = params.get('tab') || 'now', gotAt = Date.now(), sheetFor = null;
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -91,8 +143,25 @@ var DEMO = {
   // ---------- the stream ----------
   // The letters of the effects the page knows
   function effects(player) {
-    return (player ? player[2] : '').split('').filter(function (c) { return TEXT.effects[c]; });
+    return (player ? player[2] : '').replace(/[^a-z]/g, '').split('').filter(function (c) { return TEXT.effects[c]; });
   }
+  // The numbers behind each letter: {c: {n: 25, m: 18}}; minutes count down from the snapshot's arrival
+  function fxInfo(player) {
+    var out = {}, re = /([a-z])(\d+)?(?:\/(\d+))?/g, m, s = player ? player[2] : '';
+    while ((m = re.exec(s))) out[m[1]] = { n: m[2] === undefined ? null : Number(m[2]), m: m[3] === undefined ? null : Number(m[3]) };
+    return out;
+  }
+  // Whole minutes left now, rounded up as the game rounds them
+  function left(n) {
+    if (n === null) return null;
+    return Math.max(1, n - Math.floor((Date.now() - gotAt) / 60000));
+  }
+  function minutesOf(c, e) { return c === 'c' ? left(e.m) : left(e.n); }
+  // The game's settings the hints name; a snapshot without them is an older game's, and the demo's stand in
+  function rules() { return (state && state.rules) || DEMO.rules; }
+  function playerOf(nick) { return state ? state.players.filter(function (p) { return p[0] === nick; })[0] : null; }
+  // Only the panel's tiles open a hint: the window on the video stays as it is
+  function hintable(nick, fx) { return tabbed && fx.length ? ' data-hint="' + esc(nick) + '" tabindex="0" role="button"' : ''; }
   // Title holders carry their effects as coloured plates, the other players name them in a line
   function plates(fx, nick) {
     var was = fxBefore(nick);
@@ -132,7 +201,7 @@ var DEMO = {
     // A new holder: a gleam over the best title, the worst goes under the water for a moment
     var moved = !before ? '' : before[kind] !== holder[0] ? (kind === 'best' ? ' crowned' : ' sunk')
       : rollBefore(holder[0]) !== holder[1] ? ' fresh' : '';
-    return '<div class="title ' + kind + moved + '"><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
+    return '<div class="title ' + kind + moved + '"' + hintable(holder[0], fx) + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
       + plates(fx, holder[0]) + value(holder[1], rollBefore(holder[0])) + '</div>';
   }
 
@@ -140,7 +209,8 @@ var DEMO = {
     var fx = effects(player), was = fxBefore(player[0]), from = rollBefore(player[0]);
     // The old colours stay below while the new ones pour over them
     var poured = !!before && was.join('') !== fx.join('');
-    return '<div class="tile' + (from !== undefined && from !== player[1] ? ' fresh' : '') + '"' + bands(poured ? was : fx) + '>'
+    return '<div class="tile' + (from !== undefined && from !== player[1] ? ' fresh' : '') + '"' + bands(poured ? was : fx)
+      + hintable(player[0], fx) + '>'
       + (poured ? '<i class="pour"' + bands(fx) + '></i>' : '')
       + nickname(player[0]) + value(player[1], from)
       + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + fx.map(function (c, i) {
@@ -227,6 +297,156 @@ var DEMO = {
     return html;
   }
 
+  // ---------- tabs ----------
+  function tabsBar() {
+    var nav = $('tabs');
+    nav.hidden = false;
+    nav.innerHTML = ['now', 'me', 'sum'].map(function (t) {
+      var label = TEXT.tabs[t];
+      return '<button type="button" data-tab="' + t + '"' + (t === tab ? ' class="on" aria-current="page"' : '') + '>' + esc(label) + '</button>';
+    }).join('');
+  }
+  function legendButton() {
+    return '<p class="tip">' + esc(TEXT.tapHint) + '</p><button type="button" class="legend">' + esc(TEXT.legend) + '</button>';
+  }
+
+  // ---------- an effect explained ----------
+  // One effect as a row: its plate, the minutes left and a bar of them, what it does
+  function hintText(c) {
+    var r = rules(), curse = r.curse;
+    var vars = c === 'c' ? { top: curse[0], step: curse[1], floor: curse[2], hold: curse[3] }
+      : c === 'l' ? { floor: r.luck[0], step: r.luck[1], cap: r.luck[2], max: state ? state.max : 100 }
+      : c === 'k' ? { step: r.choke } : {};
+    return fill(TEXT.hints[c], vars);
+  }
+  function fxRow(c, e) {
+    var mins = e ? minutesOf(c, e) : null, extra = '', full = rules().full[c];
+    if (c === 'l' && e && e.m !== null) extra = '<span class="chance">' + esc(fill(TEXT.chance, { n: e.m, max: state ? state.max : 100 })) + '</span>';
+    var html = '<div class="fxrow"><div class="fxtop"><span class="e ' + c + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(TEXT.effects[c]) + '</span>'
+      + extra + (mins !== null ? '<span class="left">' + esc(fill(TEXT.min, { n: mins })) + '</span>' : '') + '</div>';
+    if (mins !== null && full) html += '<div class="bar ' + c + '"><i style="width:' + Math.round(100 * Math.min(1, mins / full)) + '%"></i></div>';
+    if (c === 'c' && e) html += ladder(e);
+    return html + '<p>' + esc(hintText(c)) + '</p></div>';
+  }
+  // The curse's way down: the maxima passed, the one now, the ones ahead. A doubled curse falls by
+  // smaller steps: the step at or below its ceiling stands for it
+  function ladder(e) {
+    var curse = rules().curse, steps = [], now = e.m !== null ? curse[2] : e.n, mark = false;
+    for (var n = curse[0]; n > curse[2]; n -= curse[1]) steps.push(n);
+    steps.push(curse[2]);
+    // Seven marks at most fit the card
+    if (steps.length > 7) return '';
+    return '<div class="ladder">' + steps.map(function (n) {
+      var here = !mark && n <= now;
+      if (here) mark = true;
+      return '<span class="' + (n > now ? 'gone' : here ? 'now' : '') + '">' + n + '</span>';
+    }).join('<i></i>') + '</div>';
+  }
+  function sheet(what) {
+    sheetFor = what;
+    var box = $('sheet'), html;
+    if (what === '?') {
+      html = '<h2>' + esc(TEXT.legend) + '</h2>' + Object.keys(TEXT.effects).map(function (c) { return fxRow(c, null); }).join('');
+    } else {
+      var p = playerOf(what), info = fxInfo(p);
+      if (!p) { closeSheet(); return; }
+      html = '<h2>' + nickname(p[0]) + '<span class="v">' + esc(p[1]) + '</span></h2>'
+        + (effects(p).map(function (c) { return fxRow(c, info[c]); }).join('') || '<p class="none">' + esc(TEXT.noFx) + '</p>');
+    }
+    box.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + html + '<button type="button" class="close">' + esc(TEXT.close) + '</button></div>';
+    box.hidden = false;
+  }
+  function closeSheet() { sheetFor = null; $('sheet').hidden = true; }
+
+  // ---------- the viewer's own tab ----------
+  function mePart(s) {
+    if (!me) {
+      return '<div class="mecard ask"><p>' + esc(canAsk ? TEXT.meAsk : TEXT.meLogin) + '</p>'
+        + (canAsk ? '<button type="button" class="show-me">' + esc(TEXT.showMe) + '</button>' : '') + '</div>';
+    }
+    var i = -1;
+    s.players.forEach(function (p, n) { if (p[0] === me) i = n; });
+    if (i < 0) {
+      return '<div class="mecard ask"><p class="big">' + esc(TEXT.noRoll) + '</p>' + (s.live ? '<p>' + esc(TEXT.how) + '</p>' : '') + '</div>';
+    }
+    var p = s.players[i], fx = effects(p), info = fxInfo(p);
+    var isBest = s.best && s.best[0] === me, isWorst = s.worst && s.worst[0] === me;
+    var kind = isBest ? ' best' : isWorst ? ' worst' : '';
+    var status = isBest ? TEXT.youBest : isWorst ? TEXT.youWorst : s.live && s.best ? fill(TEXT.toBest, { n: s.best[1] }) : '';
+    var html = '<div class="mecard' + kind + '"><div class="mehead"><div class="who"><span class="t">' + esc(s.live ? TEXT.myRoll : TEXT.myLast) + '</span>'
+      + nickname(me) + '<span class="sub">' + esc(fill(TEXT.place, { n: i + 1, of: s.players.length + (s.more || 0) })) + '</span></div>'
+      + '<span class="v">' + esc(p[1]) + '</span></div>'
+      + (status ? '<p class="status">' + esc(status) + '</p>' : '')
+      + '</div><div class="rows"><p><span>' + esc(TEXT.throwsRow) + '</span><b>' + (p[3] || 0) + '</b></p>'
+      + (s.live && typeof p[4] === 'number' ? '<p><span>' + esc(TEXT.freeRow) + '</span><b>' + p[4] + '</b></p>' : '') + '</div>';
+    if (s.live) {
+      html += '<h2>' + esc(TEXT.myFx) + '</h2>' + (fx.length ? fx.map(function (c) { return fxRow(c, info[c]); }).join('') : '<p class="note">' + esc(TEXT.noFx) + '</p>');
+    }
+    return html;
+  }
+  function myMonth(s) {
+    var m = s.month;
+    if (!me || !m || !m.all) return '';
+    var row = m.all.filter(function (r) { return r[0] === me; })[0];
+    if (!row) return '';
+    // A place among every player of the month: one more than those with more such titles
+    function placeOf(k) {
+      if (!row[k]) return '–';
+      return 1 + m.all.filter(function (r) { return r[k] > row[k]; }).length;
+    }
+    var head = '<h2>' + esc(fill(TEXT.myMonth, { month: monthName(m.m) })) + '<span>' + esc(fill(TEXT.myStreams, { n: row[3] })) + '</span></h2>';
+    return head + [['best', TEXT.myBest, 1], ['worst', TEXT.myWorst, 2]].map(function (t) {
+      return '<div class="mine ' + t[0] + '"><p><span>' + esc(fill(TEXT.myCount, { title: t[1] })) + '</span><b>' + row[t[2]] + '</b></p>'
+        + '<p><span>' + esc(TEXT.myPlace) + '</span><b>' + placeOf(t[2]) + '</b></p></div>';
+    }).join('');
+  }
+
+  // ---------- the stream's results ----------
+  function sumPart(s) {
+    var u = s.sum;
+    if (!u) return streamPart(s);
+    var d = new Date(u.day + 'T12:00:00'), day = d.getDate() + ' ' + TEXT.monthsOf[d.getMonth()];
+    var timed = typeof u.minutes === 'number', when = { day: day, h: Math.floor(u.minutes / 60), m: u.minutes % 60 };
+    var sub = s.live ? (timed ? fill(TEXT.sumGoing, when) : '') : fill(timed ? TEXT.sumWhen : TEXT.sumDay, when);
+    var html = '<h2>' + esc(s.live ? TEXT.sumLive : TEXT.sumHead) + '<span>' + esc(sub) + '</span></h2>';
+    var bars = [['best', s.best], ['worst', s.worst]].filter(function (t) { return t[1]; }).map(function (t) {
+      return titleBar(t[0], TEXT[t[0] + 'Short'], t[1], []);
+    }).join('');
+    html += '<div class="pair">' + bars + '</div>';
+    html += '<div class="stats">' + TEXT.stats.map(function (st) {
+      var n = u[st[0]] || 0;
+      return '<div><b>' + n + '</b><span>' + esc(count(n, st[1]).split(' ').slice(1).join(' ')) + '</span></div>';
+    }).join('') + '</div>';
+    var rows = [];
+    ['hundred', 'one'].forEach(function (k) {
+      // Only the most frequent: several nicks only when their counts are equal
+      var most = u[k] && u[k].length ? Math.max.apply(null, u[k].map(function (h) { return h[1]; })) : 0;
+      if (most) rows.push([k, u[k].filter(function (h) { return h[1] === most; }).map(function (h) { return nickname(h[0]) + (h[1] > 1 ? ' <i>×' + h[1] + '</i>' : ''); }).join(' ')]);
+    });
+    ['thrower', 'villain', 'cursed', 'shielded', 'cleansed', 'blessed'].forEach(function (k) {
+      if (u[k]) rows.push([k, nickname(u[k][0]) + ' <i>' + esc(count(u[k][1], TEXT.recOf[k])) + '</i>']);
+    });
+    if (u.flask && TEXT.flasks[u.flask[0]]) {
+      rows.push(['flask', '<span class="flask ' + u.flask[0] + '">' + esc(TEXT.flasks[u.flask[0]]) + '</span> <i>×' + u.flask[1] + '</i>']);
+    }
+    var ends = { max: s.max, min: rules().min };
+    html += rows.length ? '<div class="records">' + rows.map(function (r) {
+      return '<p class="' + r[0] + '"><span class="k">' + esc(fill(TEXT.rec[r[0]], ends)) + '</span><span class="r">' + r[1] + '</span></p>';
+    }).join('') + '</div>' : '';
+    return html;
+  }
+  // Every player of the finished stream under the water: the best SHOWN, the rest counted, the viewer
+  // on a tile of their own past the count, as on the game's tab
+  function allPart(s) {
+    if (!s.sum || !s.players.length || s.live) return '';
+    var html = '<h2>' + esc(TEXT.allPlayers) + '<span>' + esc(count(s.players.length + (s.more || 0), TEXT.players)) + '</span></h2>';
+    var own = s.players.slice(SHOWN).filter(function (p) { return p[0] === me; });
+    var rest = Math.max(0, s.players.length - SHOWN) - own.length + (s.more || 0);
+    html += tiles(s.players.slice(0, SHOWN), '', false);
+    if (rest) html += '<p class="note">' + esc(fill(TEXT.more, { n: rest })) + '</p>';
+    return html + (own.length ? tiles(own, '', false) : '');
+  }
+
   // What is on now stands in the sky, the other part under the water: the month while a stream is
   // live, the last stream between streams
   function render() {
@@ -238,8 +458,18 @@ var DEMO = {
     }
     live.classList.toggle('on', !!state.live && !lost);
     live.textContent = lost ? TEXT.lost : state.live ? TEXT.live : TEXT.offline;
-    var parts = [streamPart(state), monthPart(state)], body = $('body'), scroll = body.scrollTop;
-    if (!state.live && parts[1]) parts.reverse();
+    var parts, body = $('body'), scroll = body.scrollTop;
+    if (tabbed) {
+      tabsBar();
+      parts = tab === 'me' ? [mePart(state), myMonth(state)]
+        : tab === 'sum' ? [sumPart(state), allPart(state)]
+        : [streamPart(state) + (state.live ? legendButton() : ''), monthPart(state)];
+      if (tab === 'now' && !state.live && parts[1]) parts.reverse();
+      if (sheetFor) sheet(sheetFor);
+    } else {
+      parts = [streamPart(state), monthPart(state)];
+      if (!state.live && parts[1]) parts.reverse();
+    }
     $('sky').innerHTML = (lost ? '<p class="stale">' + esc(TEXT.stale) + '</p>' + refresh() : '') + parts[0];
     $('under').innerHTML = parts[1];
     settle();
@@ -296,6 +526,7 @@ var DEMO = {
     if (!s || JSON.stringify(s) === JSON.stringify(state)) return;
     before = s.live && !document.hidden ? remember(state) : null;
     state = s;
+    gotAt = Date.now();
     // Between streams silence says nothing about the connection
     if (!s.live) lost = false;
     if (ext) me = ownNick(s);
@@ -380,7 +611,23 @@ var DEMO = {
   $('body').addEventListener('click', function (event) {
     if (event.target.classList.contains('show-me') && ext) ext.actions.requestIdShare();
     if (event.target.classList.contains('refresh')) reload();
+    if (event.target.classList.contains('legend')) sheet('?');
+    var hint = event.target.closest('[data-hint]');
+    if (hint) sheet(hint.getAttribute('data-hint'));
   });
+  $('tabs').addEventListener('click', function (event) {
+    var b = event.target.closest('[data-tab]');
+    if (!b || b.getAttribute('data-tab') === tab) return;
+    tab = b.getAttribute('data-tab');
+    before = null;
+    $('body').scrollTop = 0;
+    render();
+  });
+  $('sheet').addEventListener('click', function (event) {
+    if (event.target === $('sheet') || event.target.classList.contains('close')) closeSheet();
+  });
+  // The minutes on the viewer's tab and in a hint count down between snapshots
+  setInterval(function () { if (tabbed && state && state.live && (tab === 'me' || sheetFor)) { before = null; render(); } }, 20000);
   // Once poured, the new colours are the tile's own: the old ones would show as a rim at its edge
   $('sky').addEventListener('animationend', function (event) {
     var el = event.target;
@@ -397,10 +644,11 @@ var DEMO = {
   if (params.get('demo') || !ext) {
     // Twitch's helper is loaded outside Twitch too: the demo is not its page, and ?me= names the viewer
     ext = null;
-    if (params.get('demo') === 'off') DEMO.live = false;
+    var demo = params.get('demo') === 'off' ? DEMO_OFF : DEMO;
     me = params.get('me');
     canAsk = params.get('ask') === '1';
-    apply(window.KITEZH_DEMO || DEMO);
+    apply(window.KITEZH_DEMO || demo);
+    if (params.get('hint')) sheet(params.get('hint'));
     return;
   }
   ext.onContext(function (context) {

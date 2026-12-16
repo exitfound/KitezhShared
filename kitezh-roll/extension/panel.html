@@ -11,14 +11,17 @@
   The game's page: the panel under the stream (318 × 500), the window on the video and, in the Twitch
   app, a panel in place of the chat. The bot puts the game's snapshot into the channel's
   configuration segment and broadcasts it; this page reads the first on open and takes the second live.
+  The panel splits the game into the tabs «Игра», «Я» and «Итоги»; the window on the video keeps one screen.
   Every word it shows is in TEXT at the top of panel.js. Without Twitch: ?demo=1 – sample data,
-  ?demo=off – the same with no stream. docs/EXTENSION.md
+  ?demo=off – the same with no stream, ?me=<nick> – the viewer, ?tab=me|sum, ?hint=<nick>|? – a hint open,
+  ?anchor=video_overlay – the window on the video. docs/EXTENSION.md
 -->
 <header class="head">
   <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50.0 5.0L89.0 27.5L50.0 25.0Z" fill="#A8C4E2"/><path d="M89.0 27.5L71.7 62.5L50.0 25.0Z" fill="#4C93BE"/><path d="M89.0 27.5L89.0 72.5L71.7 62.5Z" fill="#3D6398"/><path d="M89.0 72.5L50.0 95.0L71.7 62.5Z" fill="#303876"/><path d="M50.0 95.0L28.3 62.5L71.7 62.5Z" fill="#38528A"/><path d="M50.0 95.0L11.0 72.5L28.3 62.5Z" fill="#4170A2"/><path d="M11.0 72.5L11.0 27.5L28.3 62.5Z" fill="#73A8CE"/><path d="M11.0 27.5L50.0 25.0L28.3 62.5Z" fill="#B5CBE8"/><path d="M11.0 27.5L50.0 5.0L50.0 25.0Z" fill="#F0EAFF"/><path d="M50.0 25.0L71.7 62.5L28.3 62.5Z" fill="#FF9478"/><path d="M50.0 5.0L89.0 27.5L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 27.5L71.7 62.5L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 27.5L89.0 72.5L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 72.5L50.0 95.0L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 95.0L28.3 62.5L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 95.0L11.0 72.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 72.5L11.0 27.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 27.5L50.0 25.0L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 27.5L50.0 5.0L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 25.0L71.7 62.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 5.0L89.0 27.5L89.0 72.5L50.0 95.0L11.0 72.5L11.0 27.5Z" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="round"/></svg>
   <span class="name" id="name"></span>
   <span class="live" id="live" hidden></span>
 </header>
+<nav class="tabs" id="tabs" hidden></nav>
 <main class="body" id="body" aria-live="polite">
   <div class="part" id="sky"></div>
   <!-- The lake is drawn once and only its text changes: redrawn with every snapshot, its light would jump -->
@@ -29,6 +32,7 @@
     <div class="deep"><svg aria-hidden="true"><use href="#i-kitezh"/></svg></div>
   </div>
 </main>
+<div class="sheet" id="sheet" hidden></div>
 
 <!-- The effects of a title holder by their letters in the snapshot (panel.js), and sunken Kitezh on the bed
      of the lake: a white-stone kremlin on a hill with the prince's chambers, the cathedral, the
