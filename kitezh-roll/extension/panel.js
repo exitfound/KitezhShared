@@ -79,7 +79,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     close: 'Закрыть', noFx: 'Эффектов нет',
     // The viewer's own tab
     myRoll: 'Твой Roll:', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего:', toBestOf: 'от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
-    myFx: 'На тебе:', noRoll: 'Ты ещё не совершал бросок Roll в рамках этого эфира.', meAsk: 'Необходимо дать разрешение на демонстрацию своего ника, чтобы увидеть информацию о своём Roll, эффектах, месте в рейтинге и т.д.',
+    myFx: 'На тебе:', noRoll: 'Ты ещё не совершал бросок Roll в рамках этого эфира.',
+    meCut: 'Игроков в эфире так много, что панель показывает не всех, и тебя в списке нет. Свой Roll можно узнать командой !rollstat в чате.', meAsk: 'Необходимо дать разрешение на демонстрацию своего ника, чтобы увидеть информацию о своём Roll, эффектах, месте в рейтинге и т.д.',
     meLogin: 'Необходимо войти в Twitch, чтобы увидеть свою карточку.', myMonth: 'Мой {month}:', myStreams: 'Кол-во игровых стримов: {n}', myCount: '{title}:', myPlace: 'Место в топе:',
     myBest: 'Достойнейший', myWorst: 'Подзаборный', myLast: 'Итог за этот стрим:', throwsRow: 'Бросков за эфир:', freeRow: 'Бесплатных Roll:',
     // The stream's results
@@ -466,6 +467,10 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function closeSheet() { sheetFor = sheetHtml = null; $('sheet').hidden = true; }
 
   // ---------- the viewer's own tab ----------
+  // A player's place in the whole stream: the list's index plus the players cut before it (gaps)
+  function placeOfIndex(s, i) {
+    return (s.gaps || []).reduce(function (n, g) { return g[0] <= i ? n + g[1] : n; }, i + 1);
+  }
   function mePart(s) {
     if (!me) {
       return '<div class="mecard ask"><p>' + esc(canAsk ? TEXT.meAsk : TEXT.meLogin) + '</p>'
@@ -474,7 +479,9 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     var i = -1;
     s.players.forEach(function (p, n) { if (p[0] === me) i = n; });
     if (i < 0) {
-      return '<div class="mecard ask"><p class="big">' + esc(TEXT.noRoll) + '</p>' + (s.live ? '<p>' + esc(TEXT.how) + '</p>' : '') + '</div>';
+      // A list cut to fit Twitch's limit may have left the viewer out: they may well have thrown
+      var none = s.more ? TEXT.meCut : TEXT.noRoll;
+      return '<div class="mecard ask"><p class="big">' + esc(none) + '</p>' + (s.live && !s.more ? '<p>' + esc(TEXT.how) + '</p>' : '') + '</div>';
     }
     var p = s.players[i], info = fxInfo(p), fx = soonest(effects(p), info);
     var isBest = s.best && s.best[0] === me, isWorst = s.worst && s.worst[0] === me;
@@ -484,7 +491,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       : isWorst ? '<p class="worst"><span>' + esc(TEXT.youWorst) + '</span></p>'
       : s.live && s.best ? '<p><span>' + esc(TEXT.toBest) + '</span><b>' + esc(fill(TEXT.toBestOf, { n: s.best[1] })) + '</b></p>' : '';
     var html = '<div class="mecard' + kind + '"><div class="mehead"><div class="who"><span class="t">' + esc(s.live ? TEXT.myRoll : TEXT.myLast) + '</span>'
-      + nickname(me) + '<span class="sub">' + esc(fill(TEXT.place, { n: i + 1, of: s.players.length + (s.more || 0) })) + '</span></div>'
+      + nickname(me) + '<span class="sub">' + esc(fill(TEXT.place, { n: placeOfIndex(s, i), of: s.players.length + (s.more || 0) })) + '</span></div>'
       + '<span class="v">' + esc(p[1]) + '</span></div>'
       + '</div><div class="rows">' + status + '<p><span>' + esc(TEXT.throwsRow) + '</span><b>' + (p[3] || 0) + '</b></p>'
       + (s.live && typeof p[4] === 'number' ? '<p><span>' + esc(TEXT.freeRow) + '</span><b>' + p[4] + '</b></p>' : '') + '</div>';
