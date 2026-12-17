@@ -316,3 +316,15 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .lg[open] .tag { display: none; }
 .lg p { margin: 0 3px 8px; font-size: 13.5px; line-height: 17px; }
 .sheet .card.still { animation: none; }
+/* The viewer's history: a coloured dot for what it was about, the line, how long ago */
+.hist { margin: 4px 0 6px; }
+.hrow { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; border-top: 1px solid var(--line); }
+.hrow:first-child { border-top: 0; }
+.hrow .dot { flex: none; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: #b9b0dd; }
+.hrow .dot.c { background: var(--fx-c); } .hrow .dot.g { background: var(--fx-g); } .hrow .dot.s { background: var(--fx-s); } .hrow .dot.b { background: var(--fx-b); }
+.hrow .dot.w { background: var(--fx-w); } .hrow .dot.l { background: var(--fx-l); } .hrow .dot.k { background: var(--fx-k); } .hrow .dot.f { background: var(--fx-f); }
+.hrow .dot.agony { background: #6a4fb8; } .hrow .dot.blessing { background: var(--fx-b); }
+.hrow p { margin: 0; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
+.hrow p b { font-weight: 800; }
+.hrow .nw { white-space: nowrap; }
+.hrow .ago { display: block; font-size: 12.5px; line-height: 15px; color: var(--soft); }

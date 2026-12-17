@@ -22,11 +22,15 @@ var DEMO = {
 DEMO.sum = { day: '2026-12-15', minutes: 72, throws: 31, curses: 4, flasks: 5, rerolls: 6, shields: 2, cleanses: 1,
   hundred: [], one: [['gusli_bro', 1]], thrower: ['zvonar_77', 9], villain: ['pereplut', 3], cursed: ['gusli_bro', 2],
   shielded: ['svetloyar', 2], cleansed: ['lesovik', 1], blessed: ['bereginya', 2], flask: ['luck', 3] };
+// Each player's history, aligned with players: «code minute.other.a.b» newest first (src/roll/extension.py)
+DEMO.hist = ['r71..97;b58..1.93;s52', '', '', 'f70.7.15.64;P66.2.71.15;r63..71;a58.8.0.7;C54.5..33;p49.8.12.47;e41..88;r32..52',
+  '', '', '', '', 'k69;c67.3;a58...3;P49.3.12.47'];
 // The same stream after it ended: its results instead of the effects
 var DEMO_OFF = JSON.parse(JSON.stringify(DEMO));
 DEMO_OFF.live = false;
 DEMO_OFF.players.forEach(function (p) { p[2] = ''; });
 // Past ten players the rest are only counted
+DEMO_OFF.hist.splice(8, 0, '', '', '', '', '', '');
 DEMO_OFF.players.splice(8, 0, ['vodyanoy', 12, '', 2, 1], ['kikimora', 11, '', 4, 0], ['leshy_77', 9, '', 3, 0],
   ['polkan', 8, '', 1, 2], ['zhar_ptica', 6, '', 2, 1], ['bayun', 4, '', 5, 0]);
 DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, throws: 63, curses: 7, flasks: 9, rerolls: 12, shields: 4, cleanses: 2,
@@ -51,7 +55,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     boardDrawn: 'жребий', boardLatest: 'последним',
     rBest: 'Достойнейший {month}:', rBestMany: 'Достойнейшие {month}:', rWorst: 'Подзаборыш {month}:', rWorstMany: 'Подзаборыши {month}:',
     months: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
-    tabs: { now: 'Игра', me: 'Я', sum: 'Итоги' }, sumLive: 'Этот эфир:', sumGoing: 'идёт {h} ч {m} мин.',
+    tabs: { now: 'Игра', me: 'Я', hist: 'История', sum: 'Итоги' }, sumLive: 'Этот эфир:', sumGoing: 'идёт {h} ч {m} мин.',
     min: '{n} мин.', ceil: 'макс. {n}', moreFx: '+{n}', chance: 'шанс {max}: {n}%',
     legend: 'ВОЗМОЖНЫЕ ЭФФЕКТЫ', legendHead: 'Что означает каждый эффект:', tapHint: 'Нажмите на игрока, чтобы узнать эффект:',
     groups: { fx: 'На игроке:', mass: 'На всех в чате:', titles: 'Титулы эфира:' },
@@ -77,6 +81,24 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       k: 'ФЛАСКА УДУШЕНИЯ каждую минуту отнимает {step} очков от твоего текущего Roll, каким бы оно ни было, вплоть до {min}. Под КРУГОВЕРТЬЮ ЧЕРНОМИРЬЯ она отнимает вдвое больше, а под БЛАГОСЛОВЕНИЕМ СВЕТЛОЯРА вдвое меньше. Действие прекращается с окончанием эффекта или при срабатывании БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА. Каждое следующее УДУШЕНИЕ отнимает ещё {step} в минуту и продлевает эффект: он держится {dur} мин. после последней выпитой ФЛАСКИ. ФЛАСКА ОБМЕНА уносит УДУШЕНИЕ вместе с Roll.'
     },
     close: 'Закрыть', noFx: 'Эффектов нет',
+    // The viewer's history, newest first: {who} – the other player, «Ты» for a mass flask the viewer drank;
+    // {a} and {b} – rolls before and after. A mass flask's line takes its pieces after it
+    histHead: 'Что с тобой было за эфир:', histHeadLast: 'Что с тобой было в прошлом эфире:',
+    histNone: 'В этом эфире с тобой пока ничего не происходило.', histCut: 'Эфир большой, поэтому видны только последние события.',
+    agoNow: 'только что', ago: '{n} мин. назад', agoH: '{h} ч {m} мин. назад', atMinute: 'на {n}-й мин. эфира', you: 'Ты',
+    ev: {
+      r: 'Ты выбил {a}', r0: 'Ты бросил Roll', e: 'Ты купил Доп. Roll и выбил {a}',
+      p: 'Ты перебросил Roll {who}: было {a}, стало {b}', P: '{who} перебросил твой Roll: было {a}, стало {b}',
+      c: 'Ты наложил ПРОКЛЯТИЕ на {who}', C: '{who} наложил на тебя ПРОКЛЯТИЕ, Roll стал {b}',
+      s: 'Ты купил ЩИТ', w: 'Ты снял ПРОКЛЯТИЕ с {who}', ws: 'Ты очистился от ПРОКЛЯТИЯ', W: '{who} снял с тебя ПРОКЛЯТИЕ',
+      back: ', Roll вернулся: было {a}, стало {b}',
+      l: 'Ты выпил ФЛАСКУ УДАЧИ', k: 'Ты выпил ФЛАСКУ УДУШЕНИЯ',
+      f: 'Ты обменялся Roll с {who}: было {a}, стало {b}', F: '{who} обменялся с тобой Roll: было {a}, стало {b}',
+      a: '{who} выпил КРУГОВЕРТЬ ЧЕРНОМИРЬЯ', b: '{who} выпил БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА',
+      massRoll: ', твой Roll стал {b}', massCurse: ', на тебя легло ПРОКЛЯТИЕ', massShield: ', ты получил ЩИТ',
+      massCleanse: ', ты получил ОЧИЩЕНИЕ',
+      g: 'СГЛАЗ пал на тебя, Roll {a}', B: 'БЛАГОДАТЬ пала на тебя', u: 'ПРОКЛЯТИЕ спало'
+    },
     // The viewer's own tab
     myRoll: 'Твой Roll:', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего:', toBestOf: 'от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
     myFx: 'На тебе:', noRoll: 'Ты ещё не совершал бросок Roll в рамках этого эфира.',
@@ -360,7 +382,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function tabsBar() {
     var nav = $('tabs');
     nav.hidden = false;
-    nav.innerHTML = ['now', 'me', 'sum'].map(function (t) {
+    nav.innerHTML = ['now', 'me', 'hist', 'sum'].map(function (t) {
       var label = TEXT.tabs[t];
       return '<button type="button" data-tab="' + t + '"' + (t === tab ? ' class="on" aria-current="page"' : '') + '>' + esc(label) + '</button>';
     }).join('');
@@ -524,6 +546,53 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     }).join('');
   }
 
+  // ---------- the viewer's history ----------
+  // An event's colour: the effect it is about, a mass flask's own, or a plain throw
+  var EV_COLOUR = { c: 'c', C: 'c', g: 'g', s: 's', B: 'b', w: 'w', W: 'w', u: 'w', l: 'l', k: 'k', f: 'f', F: 'f', a: 'agony', b: 'blessing' };
+  // When it was: minutes ago during the stream, the minute of the stream after it
+  function when(s, minute) {
+    if (!s.live) return fill(TEXT.atMinute, { n: minute + 1 });
+    var total = s.sum && typeof s.sum.minutes === 'number' ? s.sum.minutes : null;
+    if (total === null) return '';
+    var n = Math.max(0, Math.round(total - minute + (gotAt ? (Date.now() - gotAt) / 60000 : 0)));
+    if (n < 1) return TEXT.agoNow;
+    return n < 60 ? fill(TEXT.ago, { n: n }) : fill(TEXT.agoH, { h: Math.floor(n / 60), m: n % 60 });
+  }
+  // One event as the game writes it, «P66.2.71.15»: the code, the minute of the stream, the other player
+  // (an index into players, a nick if cut, nothing – the viewer), a, b
+  function histRow(s, event) {
+    var type = event.charAt(0), f = event.slice(1).split('.');
+    var ref = f[1] || '', a = f[2] || '', b = f[3] || '';
+    var nick = !ref ? null : /^\d+$/.test(ref) ? (s.players[+ref] || [])[0] : ref;
+    var who = nick ? '<b>' + esc(nick) + '</b>' : esc(TEXT.you);
+    var key = type === 'w' && !nick ? 'ws' : type === 'r' && !a ? 'r0' : type;
+    var line = esc(TEXT.ev[key] || '');
+    if ((type === 'w' || type === 'W') && a && b) line += esc(TEXT.ev.back);
+    if (type === 'a' || type === 'b') {
+      if (b) line += esc(TEXT.ev.massRoll);
+      if (type === 'a' && a === '1') line += esc(TEXT.ev.massCurse);
+      if (type === 'b' && a === '1') line += esc(TEXT.ev.massShield);
+      if (type === 'b' && a === '2') line += esc(TEXT.ev.massCleanse);
+    }
+    var text = line.replace('{who}', who).replace(/\{a\}/g, esc(a)).replace(/\{b\}/g, esc(b));
+    // A roll stays on one line with its word
+    text = text.replace(/(Roll |было |стало |стал |выбил )?\d+/g, function (m) { return '<span class="nw">' + m + '</span>'; });
+    var colour = EV_COLOUR[type], at = when(s, +f[0] || 0);
+    return '<div class="hrow"><i class="dot' + (colour ? ' ' + colour : '') + '"></i><div><p>' + text + '</p>'
+      + (at ? '<span class="ago">' + esc(at) + '</span>' : '') + '</div></div>';
+  }
+  function histPart(s) {
+    if (!me) return mePart(s);
+    var i = -1;
+    s.players.forEach(function (p, n) { if (p[0] === me) i = n; });
+    if (i < 0) return mePart(s);
+    var raw = s.hist && s.hist[i], events = raw ? raw.split(';') : [];
+    var html = '<h2>' + esc(s.live ? TEXT.histHead : TEXT.histHeadLast) + '</h2>';
+    html += events.length ? '<div class="hist">' + events.map(function (e) { return histRow(s, e); }).join('') + '</div>' : '<p class="note">' + esc(TEXT.histNone) + '</p>';
+    if (s.histCut) html += '<p class="tip">' + esc(TEXT.histCut) + '</p>';
+    return html;
+  }
+
   // ---------- the stream's results ----------
   function sumPart(s) {
     var u = s.sum;
@@ -585,6 +654,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (tabbed) {
       tabsBar();
       parts = tab === 'me' ? [mePart(state), myMonth(state)]
+        : tab === 'hist' ? [histPart(state), '']
         : tab === 'sum' ? [sumPart(state), allPart(state)]
         : [streamPart(state) + (state.live ? legendButton() : ''), monthPart(state)];
       if (tab === 'now' && !state.live && parts[1]) parts.reverse();
