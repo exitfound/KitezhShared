@@ -37,7 +37,8 @@ body { display: flex; flex-direction: column; background: var(--sky); color: var
 .head .name { font: 700 20px/1 var(--name); white-space: nowrap; }
 .live { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--soft); display: flex; align-items: center; gap: 6px; }
 .live.on { color: var(--ink); }
-.live.on::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #d9442a; }
+.live.on::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #d9442a; animation: onair 1.6s ease-out infinite; }
+@keyframes onair { 0% { box-shadow: 0 0 0 0 rgba(217, 68, 42, .55); } 70% { box-shadow: 0 0 0 7px rgba(217, 68, 42, 0); } 100% { box-shadow: 0 0 0 0 rgba(217, 68, 42, 0); } }
 
 .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: #8d82c4 transparent; }
 .part { padding: 0 10px 8px; flex: none; }
@@ -193,7 +194,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
   h2 { flex-direction: column; gap: 0; }
   h2 span { text-align: left; }
 }
-@media (prefers-reduced-motion: reduce) { .pulse, .bubble, .rays i, .wave svg, .pour, .new, .fresh::after, .crowned::after, .sunk::after { animation: none; } .fresh::after, .crowned::after, .sunk::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .live.on::before, .pulse, .bubble, .rays i, .wave svg, .pour, .new, .fresh::after, .crowned::after, .sunk::after { animation: none; } .fresh::after, .crowned::after, .sunk::after { display: none; } }
 
 /* ---------- the panel's tabs, the hints, the viewer's card, the stream's results ---------- */
 :root { --bar-c: #8a63e0; --bar-s: #4f8fe8; --bar-b: #e0aa1a; --bar-w: #4fae3a; --bar-f: #22a8a2; --bar-l: #f08a1c; --bar-k: #d9568a; }
@@ -282,7 +283,9 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .tabbed .tile .line em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabbed .title.has-fx { flex-wrap: wrap; row-gap: 0; }
 .tabbed .title.has-fx .fx { order: 1; width: 100%; flex-direction: row; flex-wrap: wrap; gap: 4px; margin: 1px 0 5px; }
-.tabbed .tile .line .more { font-weight: 800; color: var(--soft); }
+/* Past two effects the tile counts the rest beside the nick, so it never grows a third line */
+.tile .nk { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.tile .nk .more { flex: none; border-radius: 8px; padding: 0 5px; font-size: 12.5px; line-height: 16px; font-weight: 800; white-space: nowrap; color: var(--ink); background: rgba(255, 255, 255, .78); }
 .title .e.more { background: rgba(255, 255, 255, .78); color: var(--ink); padding-left: 7px; font-weight: 800; }
 .rows p.best { background: var(--coral); }
 .rows p.worst { background: #32327e; color: #fff; }
@@ -308,6 +311,6 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .lg summary .e.agony, .lg summary .e.blessing, .lg summary .e.best, .lg summary .e.worst { padding-left: 7px; }
 .lg summary .e svg { width: 13px; height: 13px; }
 .lg .tag { flex: 1 1 110px; min-width: 0; font-size: 13px; line-height: 16px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lg[open] .tag { visibility: hidden; }
+.lg[open] .tag { display: none; }
 .lg p { margin: 0 3px 8px; font-size: 13.5px; line-height: 17px; }
 .sheet .card.still { animation: none; }
