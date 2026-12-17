@@ -178,22 +178,24 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .stale + .refresh { margin: 0 3px 8px; }
 .empty { margin: 0; padding: 24px 16px; text-align: center; font-size: 15px; }
 
-/* A low frame – a phone on its side, a small player – leaves the height to the list */
-@media (max-height: 380px) {
-  .head { height: 38px; }
-  .head .logo { width: 26px; height: 26px; }
-}
+/* A low layout – a phone on its side, a small player – leaves the height to the list (fit() sets
+   .low and .narrow by the zoomed layout's size, which a media query does not see) */
+.low .head { height: 38px; }
+.low .head .logo { width: 26px; height: 26px; }
+.low .tabs { margin-bottom: 5px; }
+.low .tabs button { padding: 3px 0; font-size: 14px; }
 /* A narrow window on the video: one column, the name on one line */
-@media (max-width: 260px) {
-  .head .name { font-size: 17px; }
-  .head .logo { width: 26px; height: 26px; }
-  /* The effects of a title holder go under the nick */
-  .title { flex-wrap: wrap; }
-  .title .fx { order: 1; width: 100%; flex-direction: row; gap: 4px; }
-  .tiles, .tops, .pair { grid-template-columns: minmax(0, 1fr); }
-  h2 { flex-direction: column; gap: 0; }
-  h2 span { text-align: left; }
-}
+.narrow .head .name { font-size: 17px; }
+.narrow .head .logo { width: 26px; height: 26px; }
+/* The effects of a title holder go under the nick */
+.narrow .title { flex-wrap: wrap; }
+.narrow .title .fx { order: 1; width: 100%; flex-direction: row; gap: 4px; }
+.narrow .tiles, .narrow .tops, .narrow .pair { grid-template-columns: minmax(0, 1fr); }
+.narrow h2 { flex-direction: column; gap: 0; }
+.narrow h2 span { text-align: left; }
+/* A long plate in a hint wraps rather than run past the frame */
+.narrow .fxtop .e, .narrow .lg summary .e { white-space: normal; }
+.narrow .title .t { white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .live.on::before, .pulse, .bubble, .rays i, .wave svg, .pour, .new, .fresh::after, .crowned::after, .sunk::after { animation: none; } .fresh::after, .crowned::after, .sunk::after { display: none; } }
 
 /* ---------- the panel's tabs, the hints, the viewer's card, the stream's results ---------- */

@@ -117,6 +117,11 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   // The frame width in px at which the page is drawn at its own size; a narrower one only wraps text
   var BASE_WIDTH = 360;
+  // Below the panel's own width the window on the video shrinks its text, but no further than this:
+  // past it the layout narrows instead (one column) and the text stays legible
+  var PANEL_WIDTH = 318, MIN_ZOOM = 0.9;
+  // A layout narrower or lower than these, after the zoom, packs its header and columns tighter
+  var NARROW = 300, LOW = 380;
   // In the Twitch app the frame is never shrunk, so a tablet's wide one must not blow the page up
   var MOBILE_ZOOM = 1.25;
 
@@ -132,7 +137,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   var heardAt = Date.now(), tries = 0, lost = false;
   var $ = function (id) { return document.getElementById(id); };
   // The panel under the stream splits the game into tabs; the window on the video keeps its one screen
-  var anchor = params.get('anchor') || 'panel', tabbed = anchor === 'panel';
+  // The panel and the window on the video carry the whole page; only a fullscreen overlay would not
+  var anchor = params.get('anchor') || 'panel', tabbed = anchor !== 'video_overlay';
   document.body.classList.toggle('tabbed', tabbed);
   // The open tab, when the snapshot on screen came (its minutes count from it), whose hint is open
   var tab = params.get('tab') || 'now', gotAt = Date.now(), sheetFor = null, sheetHtml = null;
@@ -624,8 +630,13 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // The window on the video may be far wider than the panel, and Twitch may shrink a wide page to fit
   // the player: the page grows with its frame, so its text keeps its share of the window
   function fit() {
-    var zoom = Math.max(1, window.innerWidth / BASE_WIDTH);
-    document.body.style.zoom = mobile ? Math.min(zoom, MOBILE_ZOOM) : zoom;
+    var w = window.innerWidth, h = window.innerHeight;
+    var zoom = w > BASE_WIDTH ? w / BASE_WIDTH : w >= PANEL_WIDTH || mobile ? 1 : Math.max(MIN_ZOOM, w / PANEL_WIDTH);
+    if (mobile) zoom = Math.min(zoom, MOBILE_ZOOM);
+    document.body.style.zoom = zoom;
+    // Media queries see the frame, not the zoomed layout: the layout's own size picks the packing
+    document.body.classList.toggle('narrow', w / zoom < NARROW);
+    document.body.classList.toggle('low', h / zoom < LOW);
     settle();
   }
 
