@@ -1,18 +1,19 @@
-/* The game's panel: the snapshot from the channel's configuration on open, then every broadcast.
+/* The game's panel. It shows the snapshot from the channel's configuration on open, then every broadcast.
    A broadcast is shown once the stream's video has caught up with it (the viewer's latency from
    onContext), so the panel never names a new title before the viewer sees the throw on stream. */
-// Sample data for ?demo=1, for ?demo=off (no stream) and for a look at the page outside Twitch; with
+
+// Sample data for ?demo=1, for ?demo=off (no stream) and for a look at the page outside Twitch. With
 // ?me=<nick> the page takes the viewer for that player, with ?ask=1 it asks who they are
 var DEMO = {
   v: 1, live: true, max: 100, best: ['ladoga_kot', 97], worst: ['gusli_bro', 3], mass: null, more: 0,
-  // [nick, roll, effects with minutes, own throws, free Roll left]: «c55» – curse, max 55; «c25/18» – on the floor,
-  // 18 min.; «l12/8» – luck 12 min., 8% for the top on the next throw; any other letter – its minutes
+  // [nick, roll, effects with minutes, own throws, free Roll left]. The effects' letters are those of
+  // docs/EXTENSION.md «Формат снимка»
   players: [['ladoga_kot', 97, '', 7, 0], ['svetloyar', 81, 's22l12/8', 5, 1], ['pereplut', 74, '', 4, 0], ['velesmir', 64, 'f9', 6, 0],
     ['bereginya', 58, 'b41', 3, 1], ['zvonar_77', 40, 'g52', 9, 0], ['domovoy', 22, 'g41/45', 2, 2], ['lesovik', 15, 'w26k6', 5, 0], ['gusli_bro', 3, 'c25/18k11', 8, 0]],
   month: { m: '2026-12', final: false, streams: 6, more: [0, 0],
     best: [['ladoga_kot', 3, 1, ''], ['svetloyar', 2, 2, ''], ['velesmir', 1, 3, '']],
     worst: [['gusli_bro', 3, 1, ''], ['zvonar_77', 2, 2, ''], ['domovoy', 1, 3, '']],
-    // Every player of the month: [nick, best titles, worst titles, streams played]
+    // Every player of the month as [nick, best titles, worst titles, streams played]
     all: [['ladoga_kot', 3, 0, 6], ['svetloyar', 2, 0, 5], ['velesmir', 1, 0, 6], ['gusli_bro', 0, 3, 4], ['zvonar_77', 0, 2, 6],
       ['domovoy', 0, 1, 3], ['bereginya', 0, 0, 5], ['pereplut', 0, 0, 2], ['lesovik', 0, 0, 4]] },
   last: { m: '2026-11', best: ['velesmir'], worst: ['domovoy'] },
@@ -22,10 +23,10 @@ var DEMO = {
 DEMO.sum = { day: '2026-12-15', minutes: 72, throws: 31, curses: 4, flasks: 5, rerolls: 6, shields: 2, cleanses: 1,
   hundred: [], one: [['gusli_bro', 1]], thrower: ['zvonar_77', 9], villain: ['pereplut', 3], cursed: ['gusli_bro', 2],
   shielded: ['svetloyar', 2], cleansed: ['lesovik', 1], blessed: ['bereginya', 2], flask: ['luck', 3] };
-// Each player's history, aligned with players: «code minute.other.a.b» newest first (src/roll/extension.py)
+// Each player's history, aligned with players, as «code minute.other.a.b» newest first (src/roll/extension.py)
 DEMO.hist = ['r71..97;b58..1.93;s52', '', '', 'f70.7.15.64;P66.2.71.15;r63..71;a58.8.0.7;C54.5..33;p49.8.12.47;e41..88;r32..52',
   '', '', '', '', 'k69;c67.3;a58...3;P49.3.12.47'];
-// The same stream after it ended: its results instead of the effects
+// The same stream after it ended, with its results instead of the effects
 var DEMO_OFF = JSON.parse(JSON.stringify(DEMO));
 DEMO_OFF.live = false;
 DEMO_OFF.players.forEach(function (p) { p[2] = ''; });
@@ -39,96 +40,16 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 (function () {
   'use strict';
 
-  var TEXT = {
-    name: 'Китеж Roll', live: 'Эфир', offline: 'Нет эфира', lastStream: 'Последний эфир:',
-    best: 'Достойнейший китежанин:', worst: 'Подзаборный китежанин:',
-    bestShort: 'Достойнейший:', worstShort: 'Подзаборный:',
-    nobody: 'Пока никто не бросал Roll', turn: 'Твой ход', how: '!roll в чате',
-    more: '… и ещё {n}', showMe: 'Показать меня в списке.', players: ['игрок', 'игрока', 'игроков'],
-    waiting: 'Ждём данные игры…', noLink: 'Нет связи с игрой, пробуем снова', lost: 'Связь потеряна',
-    stale: 'Нет связи с игрой, данные могли устареть', refresh: 'Обновить',
-    effects: { c: 'Проклятие', g: 'Сглаз', s: 'Щит', b: 'Благодать', w: 'Оберег', f: 'Удержание', l: 'Удача', k: 'Удушение' },
-    mass: { agony: 'КРУГОВЕРТЬ ЧЕРНОМИРЬЯ: Roll у всех ниже', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: Roll у всех выше' },
-    now: '{month}:', final: 'Итоги за {month}:', streams: ['стрим', 'стрима', 'стримов'],
-    left: 'ещё {n} {days}', days: ['день', 'дня', 'дней'], lastDay: 'последний день',
-    boardBest: 'Достойнейшие', boardWorst: 'Подзаборные', boardNobody: 'пока никого',
-    boardDrawn: 'жребий', boardLatest: 'последним',
-    rBest: 'Достойнейший {month}:', rBestMany: 'Достойнейшие {month}:', rWorst: 'Подзаборыш {month}:', rWorstMany: 'Подзаборыши {month}:',
-    months: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
-    tabs: { now: 'Игра', me: 'Я', hist: 'История', sum: 'Итоги' }, sumLive: 'Этот эфир:', sumGoing: 'идёт {h} ч {m} мин.',
-    min: '{n} мин.', ceil: 'макс. {n}', moreFx: '+{n}', chance: 'шанс {max}: {n}%',
-    legend: 'ВОЗМОЖНЫЕ ЭФФЕКТЫ', legendHead: 'Что означает каждый эффект:', tapHint: 'Нажмите на игрока, чтобы узнать эффект:',
-    groups: { fx: 'На игроке:', mass: 'На всех в чате:', titles: 'Титулы эфира:' },
-    massName: { agony: 'КРУГОВЕРТЬ ЧЕРНОМИРЬЯ', blessing: 'БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА' },
-    massHint: {
-      agony: 'Всем в чате выпадает Roll, значение которого не превышает {top} в момент броска. С шансом {pct}% каждого накрывает ПРОКЛЯТИЕ, которое пробивает любую защиту, а УДАЧА у всех спадает. Следующие {min} мин. новый Roll не может быть выше {throwTop}, кроме броска под УДАЧЕЙ, а перебросы, ПРОКЛЯТИЯ, ЩИТЫ и ОЧИЩЕНИЯ недоступны. Новая УДАЧА слабее вдвое, УДУШЕНИЕ сильнее вдвое, а уже лежащее ПРОКЛЯТИЕ удваивается – падение вдвое медленнее, на дне оно держится вдвое дольше. Оставшееся УДЕРЖАНИЕ обмена удваивается, а всё, что раздало БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА, пропадает вместе с удвоенной БЛАГОДАТЬЮ.',
-      blessing: 'Всем в чате выпадает Roll, значение которого не может быть ниже {floor} в момент броска. Каждый игрок получает ЩИТ или ОЧИЩЕНИЕ с ОБЕРЕГОМ на {guard} мин. с равной вероятностью. Тот, кто проклят, всегда получает ОЧИЩЕНИЕ. Идущая КРУГОВЕРТЬ ЧЕРНОМИРЬЯ заканчивается, УДУШЕНИЕ и УДЕРЖАНИЕ спадают. Следующие {min} мин. новый Roll не может быть ниже {throwFloor}, а перебросы, ПРОКЛЯТИЯ, ЩИТЫ и ОЧИЩЕНИЯ недоступны. УДАЧА сильнее вдвое, УДУШЕНИЕ слабее вдвое, а у кого уже есть ЩИТ, БЛАГОДАТЬ или ОБЕРЕГ, они вместо нового подарка удваиваются, но держатся не меньше {guard} мин.'
-    },
-    titleName: { best: 'Достойнейший китежанин', worst: 'Подзаборный китежанин' },
-    titleHint: {
-      best: 'Самый высокий Roll эфира среди всех. При равном значении титул забирает тот, кто выбил его последним. При сохранении титула до конца стрима на следующем эфире будет получен эффект БЛАГОДАТЬ на {perk} мин. с первого появления в чате.',
-      worst: 'Самый низкий Roll эфира среди всех. При равном значении титул забирает тот, кто выбил его последним. При сохранении титула до конца стрима на следующем эфире будет получен эффект СГЛАЗ на {perk} мин. с первого появления в чате.'
-    },
-    waits: 'Ожидание броска для получения эффекта:', massOn: 'Действует массовый эффект {name}',
-    hints: {
-      g: 'ПРОКЛЯТИЕ подзаборного китежанина, полученное за прошлый эфир. Его {perk} мин. идут с первого сообщения в чате, а сам эффект ложится на первый бросок по тебе за это время. Пока на тебе УДАЧА или идёт КРУГОВЕРТЬ ЧЕРНОМИРЬЯ, СГЛАЗ ждёт, а его минуты идут. Первый Roll под СГЛАЗОМ выпадает не выше {top}, и дальше СГЛАЗ работает как ПРОКЛЯТИЕ, но не дольше этих {perk} мин. ЩИТ его не останавливает, а ОЧИЩЕНИЕ способно снять эффект.',
-      c: 'Максимальный Roll проклятого во время действия эффекта – {top}, и он падает на {step} пунктов с каждым новым броском по нему: {top} → {floor}. Пока максимум не дошёл до {floor}, ПРОКЛЯТИЕ действует бессрочно. По достижении {floor} ПРОКЛЯТИЕ держится ещё {hold} мин., после чего спадает. ЩИТ его не останавливает, снять эффект может ОЧИЩЕНИЕ.',
-      s: 'ЩИТ спасает от чужого переброса по тебе, а ФЛАСКА ОБМЕНА не выберет тебя в пару. Купленный ЩИТ держится {shield} мин., а полученный от БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА – {guard} мин. ПРОКЛЯТИЕ пробивает ЩИТ.',
-      b: 'ЩИТ достойнейшего китежанина, полученный за прошлый эфир. Его {perk} мин. идут с первого сообщения в чате. Пока БЛАГОДАТЬ держится, она спасает от чужого переброса по тебе, а ФЛАСКА ОБМЕНА не выберет тебя в пару. ПРОКЛЯТИЕ пробивает БЛАГОДАТЬ.',
-      w: 'ОБЕРЕГ остаётся после ОЧИЩЕНИЯ, купленного или полученного от БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА. Само ОЧИЩЕНИЕ снимает ПРОКЛЯТИЕ или СГЛАЗ и возвращает Roll, который был до купленного ПРОКЛЯТИЯ. Пока держится ОБЕРЕГ, тебя нельзя проклясть повторно. После купленного ОЧИЩЕНИЯ эффект держится {ward} мин., а после БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА – {guard} мин. Пробить его может только КРУГОВЕРТЬ ЧЕРНОМИРЬЯ.',
-      f: 'ФЛАСКА ОБМЕНА меняет Roll выпившего местами с Roll случайного игрока, а вместе с Roll обмениваются и все активные эффекты игроков. На обоих накладывается УДЕРЖАНИЕ на {hold} мин. Пока оно держится, оба не могут бросать Roll и перебрасывать других, но и чужой переброс их не берёт. ПРОКЛЯТИЕ при этом действует. Перешедшие с Roll УДАЧА и УДУШЕНИЕ замирают на время действия эффекта УДЕРЖАНИЯ. БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА снимает УДЕРЖАНИЕ, а КРУГОВЕРТЬ ЧЕРНОМИРЬЯ удваивает его оставшееся время.',
-      l: 'ФЛАСКА УДАЧИ позволяет бросать Roll с минимальным значением в {floor}. С каждым новым броском растёт шанс выбить {max}: +{step}% за бросок, вплоть до {cap}% за одну фласку. Пока действует эффект, тебя нельзя проклясть. Несколько ФЛАСОК УДАЧИ складываются. Растёт минимальный Roll, шанс на получение {max}, а эффект обновляется по времени после последней выпитой ФЛАСКИ. Если ПРОКЛЯТИЕ легло раньше, УДАЧА не работает, пока оно не спадёт, однако её минуты при этом идут. КРУГОВЕРТЬ ЧЕРНОМИРЬЯ снимает УДАЧУ, а выпитый под ней эффект вдвое слабее, тогда как под БЛАГОСЛОВЕНИЕМ СВЕТЛОЯРА вдвое сильнее. ФЛАСКА ОБМЕНА уносит УДАЧУ вместе с Roll.',
-      k: 'ФЛАСКА УДУШЕНИЯ каждую минуту отнимает {step} очков от твоего текущего Roll, каким бы оно ни было, вплоть до {min}. Под КРУГОВЕРТЬЮ ЧЕРНОМИРЬЯ она отнимает вдвое больше, а под БЛАГОСЛОВЕНИЕМ СВЕТЛОЯРА вдвое меньше. Действие прекращается с окончанием эффекта или при срабатывании БЛАГОСЛОВЕНИЯ СВЕТЛОЯРА. Каждое следующее УДУШЕНИЕ отнимает ещё {step} в минуту и продлевает эффект: он держится {dur} мин. после последней выпитой ФЛАСКИ. ФЛАСКА ОБМЕНА уносит УДУШЕНИЕ вместе с Roll.'
-    },
-    close: 'Закрыть', noFx: 'Эффектов нет',
-    // The viewer's history, newest first: {who} – the other player, «Ты» for a mass flask the viewer drank;
-    // {a} and {b} – rolls before and after. A mass flask's line takes its pieces after it
-    histHead: 'Что с тобой было за эфир:', histHeadLast: 'Что с тобой было в прошлом эфире:',
-    histNone: 'В этом эфире с тобой пока ничего не происходило.', histCut: 'Эфир большой, поэтому видны только последние события.',
-    agoNow: 'только что', ago: '{n} мин. назад', agoH: '{h} ч {m} мин. назад', atMinute: 'на {n}-й мин. эфира', you: 'Ты',
-    ev: {
-      r: 'Ты выбил {a}', r0: 'Ты бросил Roll', e: 'Ты купил Доп. Roll и выбил {a}',
-      p: 'Ты перебросил Roll {who}: было {a}, стало {b}', P: '{who} перебросил твой Roll: было {a}, стало {b}',
-      c: 'Ты наложил ПРОКЛЯТИЕ на {who}', C: '{who} наложил на тебя ПРОКЛЯТИЕ, Roll стал {b}',
-      s: 'Ты купил ЩИТ', w: 'Ты снял ПРОКЛЯТИЕ с {who}', ws: 'Ты очистился от ПРОКЛЯТИЯ', W: '{who} снял с тебя ПРОКЛЯТИЕ',
-      back: ', Roll вернулся: было {a}, стало {b}',
-      l: 'Ты выпил ФЛАСКУ УДАЧИ', k: 'Ты выпил ФЛАСКУ УДУШЕНИЯ',
-      f: 'Ты обменялся Roll с {who}: было {a}, стало {b}', F: '{who} обменялся с тобой Roll: было {a}, стало {b}',
-      a: '{who} выпил КРУГОВЕРТЬ ЧЕРНОМИРЬЯ', b: '{who} выпил БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА',
-      massRoll: ', твой Roll стал {b}', massCurse: ', на тебя легло ПРОКЛЯТИЕ', massShield: ', ты получил ЩИТ',
-      massCleanse: ', ты получил ОЧИЩЕНИЕ',
-      g: 'СГЛАЗ пал на тебя, Roll {a}', B: 'БЛАГОДАТЬ пала на тебя', u: 'ПРОКЛЯТИЕ спало'
-    },
-    // The viewer's own tab
-    myRoll: 'Твой Roll:', place: '{n}-е место из {of}', toBest: 'Титул достойнейшего:', toBestOf: 'от {n}', youBest: 'Ты достойнейший китежанин', youWorst: 'Ты подзаборный китежанин',
-    myFx: 'На тебе:', noRoll: 'Ты ещё не совершал бросок Roll в рамках этого эфира.',
-    meCut: 'Игроков в эфире так много, что панель показывает не всех, и тебя в списке нет. Свой Roll можно узнать командой !rollstat в чате.', meAsk: 'Необходимо дать разрешение на демонстрацию своего ника, чтобы увидеть информацию о своём Roll, эффектах, месте в рейтинге и т.д.',
-    meLogin: 'Необходимо войти в Twitch, чтобы увидеть свою карточку.', myMonth: 'Мой {month}:', myStreams: 'Кол-во игровых стримов: {n}', myCount: '{title}:', myPlace: 'Место в топе:',
-    myBest: 'Достойнейший', myWorst: 'Подзаборный', myLast: 'Итог за этот стрим:', throwsRow: 'Бросков за эфир:', freeRow: 'Бесплатных Roll:',
-    // The stream's results
-    sumHead: 'Итоги эфира:', sumWhen: '{day}, {h} ч {m} мин.', sumDay: '{day}', allPlayers: 'Все игроки:',
-    stats: [['throws', ['Roll', 'Roll', 'Roll']], ['curses', ['проклятие', 'проклятия', 'проклятий']], ['flasks', ['фласка', 'фласки', 'фласок']],
-      ['rerolls', ['переброс', 'переброса', 'перебросов']], ['shields', ['щит', 'щита', 'щитов']], ['cleanses', ['очищение', 'очищения', 'очищений']]],
-    rec: { hundred: 'Выбил {max}:', one: 'Выбил {min}:', thrower: 'Больше всех Roll:', villain: 'Главный вредитель:', cursed: 'Самый проклятый:',
-      shielded: 'Чаще всех защищался:', cleansed: 'Чаще всех очищался:', blessed: 'Чаще всех благословлялся:',
-      flask: 'Фласка стрима:' },
-    // A record's count: the forms of its word, or a fixed tail
-    recOf: { thrower: ['Roll', 'Roll', 'Roll'], villain: ['прокл.', 'прокл.', 'прокл.'], cursed: ['раз', 'раза', 'раз'],
-      shielded: ['щит', 'щита', 'щитов'], cleansed: ['раз', 'раза', 'раз'], blessed: ['раз', 'раза', 'раз'] },
-    flasks: { swap: 'ОБМЕН', luck: 'УДАЧА', choke: 'УДУШЕНИЕ', agony: 'КРУГОВЕРТЬ', blessing: 'БЛАГОСЛОВЕНИЕ' },
-    monthsOf: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
-  };
-  // The video's lag behind the broadcast is capped: a stale context must not freeze the panel
+  // Every word the page shows, in the viewer's language (locale.js, texts.js)
+  var TEXT = window.KITEZH_TEXT;
+  // The video's lag behind the broadcast is capped, so a stale context never freezes the panel
   var MAX_DELAY_MS = 30000;
 
-  // The players under the two titles, the highest roll first; the rest are only counted
+  // The players under the two titles, the highest roll first. The rest are only counted
   var SHOWN = 10;
 
-  // The bot broadcasts at least every 10 s while it runs, so silence is a lost connection: after this
-  // long the page says so, and after the longer pause it loads itself anew for a fresh token, a fresh
-  // snapshot and a new subscription. Twitch now and then opens a page without the channel's segment,
-  // which a reload gives: an empty page reloads once a broadcast is overdue. Between streams the bot
-  // may simply be off: the page stays quiet
+  // The bot broadcasts at least every 10 s, so silence means a lost connection. The page says so after LOST_MS
+  // and reloads after RELOAD_MS, sooner when it opened without the segment. docs/EXTENSION.md «Связь с Twitch»
   var LOST_MS = 50000;
   var RELOAD_MS = { empty: 15000, live: 120000, offline: 900000 }, RELOAD_MAX_MS = 3600000;
   // How often the silence is measured
@@ -137,10 +58,10 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // How long a changed number runs
   var COUNT_MS = 700;
 
-  // The frame width in px at which the page is drawn at its own size; a narrower one only wraps text
+  // Frame width in px at which the page is drawn at its own size. A narrower one only wraps text
   var BASE_WIDTH = 360;
-  // Below the panel's own width the window on the video shrinks its text, but no further than this:
-  // past it the layout narrows instead (one column) and the text stays legible
+  // Below the panel's own width the window on the video shrinks its text, but no further than this.
+  // Past it the layout narrows instead (one column) and the text stays legible
   var PANEL_WIDTH = 318, MIN_ZOOM = 0.9;
   // A layout narrower or lower than these, after the zoom, packs its header and columns tighter
   var NARROW = 300, LOW = 380;
@@ -149,7 +70,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   var params = new URLSearchParams(location.search);
   var mobile = params.get('platform') === 'mobile';
-  // The state on screen before the new one, for what moves; null – nothing may move
+  // The state on screen before the new one, for what moves. null when nothing may move
   var before = null;
   // The broadcasts waiting for the video, and when the last of them is due
   var state = null, delayMs = 0, timers = [], dueAt = 0;
@@ -158,8 +79,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // The last broadcast, the reloads since one came, and whether the page says the connection is lost
   var heardAt = Date.now(), tries = 0, lost = false;
   var $ = function (id) { return document.getElementById(id); };
-  // The panel under the stream splits the game into tabs; the window on the video keeps its one screen
-  // The panel and the window on the video carry the whole page; only a fullscreen overlay would not
+  // The panel under the stream splits the game into tabs, the window on the video keeps its one screen
+  // The panel and the window on the video carry the whole page, a fullscreen overlay would not
   var anchor = params.get('anchor') || 'panel', tabbed = anchor !== 'video_overlay';
   document.body.classList.toggle('tabbed', tabbed);
   // The open tab, when the snapshot on screen came (its minutes count from it), whose hint is open
@@ -171,17 +92,26 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     });
   }
   function fill(s, vars) { return s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? vars[k] : m; }); }
-  function monthOf(m) { return TEXT.monthsOf[Number(String(m).slice(5, 7)) - 1] || m; }
-  function monthName(m) { return TEXT.months[Number(String(m).slice(5, 7)) - 1] || m; }
+  // Month names come from the browser in the page's language, alone (январь) and inside a date (5 января)
+  var MONTH = new Intl.DateTimeFormat(window.KITEZH_LANG, { month: 'long' });
+  var DAY_MONTH = new Intl.DateTimeFormat(window.KITEZH_LANG, { day: 'numeric', month: 'long' });
+  function monthDate(m) { return new Date(Number(String(m).slice(0, 4)), Number(String(m).slice(5, 7)) - 1, 15); }
+  function monthName(m) { var d = monthDate(m); return isNaN(d) ? m : MONTH.format(d); }
+  function monthOf(m) {
+    var d = monthDate(m);
+    var part = isNaN(d) ? null : DAY_MONTH.formatToParts(d).filter(function (p) { return p.type === 'month'; })[0];
+    return part ? part.value : m;
+  }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // The viewer's own nick stands out wherever it is, for them alone
   function nickname(nick) { return '<span class="nick' + (nick === me ? ' me' : '') + '">' + esc(nick) + '</span>'; }
   function nicks(list) { return list.map(function (n) { return '<b' + (n === me ? ' class="me"' : '') + '>' + esc(n) + '</b>'; }).join(' · '); }
 
-  // «6 стримов»: the Russian form a number asks for
+  // The form a number asks for in the viewer's language, as in «6 стримов». forms are one, few, many
+  var PLURAL = new Intl.PluralRules(window.KITEZH_LANG);
   function count(n, forms) {
-    var ten = n % 10, hundred = n % 100;
-    return n + ' ' + (ten === 1 && hundred !== 11 ? forms[0] : ten > 1 && ten < 5 && (hundred < 12 || hundred > 14) ? forms[1] : forms[2]);
+    var form = PLURAL.select(n);
+    return n + ' ' + forms[form === 'one' ? 0 : form === 'few' ? 1 : 2];
   }
 
   // ---------- the stream ----------
@@ -189,7 +119,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function effects(player) {
     return (player ? player[2] : '').replace(/[^a-z]/g, '').split('').filter(function (c) { return TEXT.effects[c]; });
   }
-  // The numbers behind each letter: {c: {n: 25, m: 18}}; minutes count down from the snapshot's arrival
+  // The numbers behind each letter, as {c: {n: 25, m: 18}}. Minutes count down from the snapshot's arrival
   function fxInfo(player) {
     var out = {}, re = /([a-z])(\d+)?(?:\/(\d+))?/g, m, s = player ? player[2] : '';
     while ((m = re.exec(s))) out[m[1]] = { n: m[2] === undefined ? null : Number(m[2]), m: m[3] === undefined ? null : Number(m[3]) };
@@ -200,14 +130,14 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (n === null) return null;
     return Math.max(1, n - Math.floor((Date.now() - gotAt) / 60000));
   }
-  // The curse carries its ceiling first and its minutes second; every other effect, the evil eye
-  // included, its minutes first
+  // The curse carries its ceiling first and its minutes second. Every other effect, the evil eye
+  // included, carries its minutes first
   function minutesOf(c, e) { return c === 'c' ? left(e.m) : left(e.n); }
-  // The game's settings the hints name; a snapshot without them is an older game's, and the demo's stand in
+  // The game's settings the hints name. A snapshot without them comes from an older game, and the demo's stand in
   function rules() { return (state && state.rules) || DEMO.rules; }
   function playerOf(nick) { return state ? state.players.filter(function (p) { return p[0] === nick; })[0] : null; }
   // The panel names each effect with its minutes, «Щит 22 мин.», the falling curse with its ceiling,
-  // «Проклятие макс. 55»; the window on the video keeps the plain names
+  // «Проклятие макс. 55». The window on the video keeps the plain names
   function fxText(c, e) {
     var name = TEXT.effects[c];
     if (!tabbed || !e) return name;
@@ -220,7 +150,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (full === name) return esc(name);
     return '<i>' + esc(name) + '</i><em>' + esc(full.slice(name.length + 1)) + '</em>';
   }
-  // In the panel the effects go by the minutes they have left, the soonest to end first; a falling
+  // In the panel the effects go by the minutes they have left, the soonest to end first. A falling
   // curse, which has no end yet, comes last. The window on the video keeps the game's order
   function soonest(fx, info) {
     if (!tabbed) return fx;
@@ -230,13 +160,13 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
   function same(a, b) { return a.slice().sort().join('') === b.slice().sort().join(''); }
   // In the panel a tile and a title name the two effects that end soonest, so a busy player does
-  // not stretch the row: the rest are only counted, and the hint lists them
+  // not stretch the row. The rest are only counted, and the hint lists them
   var TILE_FX = 2, TITLE_FX = 2;
   function capped(fx, most) {
     if (!tabbed || fx.length <= most) return { shown: fx, rest: 0 };
     return { shown: fx.slice(0, most), rest: fx.length - most };
   }
-  // Only the panel's tiles open a hint: the window on the video stays as it is
+  // Only the panel's tiles open a hint, the window on the video stays as it is
   function hintable(nick, fx) { return tabbed && fx.length ? ' data-hint="' + esc(nick) + '" tabindex="0" role="button"' : ''; }
   // Title holders carry their effects as coloured plates, the other players name them in a line
   function plates(fx, nick) {
@@ -245,7 +175,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       return '<span class="e ' + c + (before && was.indexOf(c) < 0 ? ' new' : '') + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(fxText(c, fxInfo(playerOf(nick))[c])) + '</span>';
     }).join('') + (cap.rest ? '<span class="e more">' + esc(fill(TEXT.moreFx, { n: cap.rest })) + '</span>' : '') + '</span>' : '';
   }
-  // The tile's ground: each effect's colour over an equal share of its width
+  // The tile's ground, each effect's colour over an equal share of its width
   function bands(fx) {
     if (!fx.length) return '';
     return ' style="background:linear-gradient(100deg,' + fx.map(function (c, i) {
@@ -258,15 +188,15 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
 
   // ---------- what changed ----------
-  // Only a change the viewer is there for moves: not the first snapshot, not the start or end of a stream
+  // Only a change the viewer is there for moves, never the first snapshot or the start or end of a stream
   function remember(s) {
     if (!s || !s.live) return null;
-    // No prototype: a nick such as «constructor» would find an inherited property
+    // No prototype, or a nick such as «constructor» would find an inherited property
     var players = Object.create(null);
     s.players.forEach(function (p) { players[p[0]] = p; });
     return { players: players, best: s.best && s.best[0], worst: s.worst && s.worst[0] };
   }
-  // Where a player's number counts from: their last roll, 0 for a new player, undefined – nothing to count
+  // Where a player's number counts from, their last roll or 0 for a new player. undefined means nothing to count
   function rollBefore(nick) {
     if (!before) return undefined;
     return before.players[nick] ? before.players[nick][1] : 0;
@@ -274,7 +204,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function fxBefore(nick) { return effects(before && before.players[nick]); }
 
   function titleBar(kind, label, holder, fx, tap) {
-    // A new holder: a gleam over the best title, the worst goes under the water for a moment
+    // A new holder gets a gleam over the best title, the worst goes under the water for a moment
     var moved = !before ? '' : before[kind] !== holder[0] ? (kind === 'best' ? ' crowned' : ' sunk')
       : rollBefore(holder[0]) !== holder[1] ? ' fresh' : '';
     return '<div class="title ' + kind + moved + (tabbed && fx.length ? ' has-fx' : '') + '"' + hintable(holder[0], tap ? [kind] : fx) + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
@@ -290,14 +220,14 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       + (poured ? '<i class="pour"' + bands(fx) + '></i>' : '')
       + (cap.rest ? '<span class="nk">' + nickname(player[0]) + '<span class="more">' + esc(fill(TEXT.moreFx, { n: cap.rest })) + '</span></span>' : nickname(player[0])) + value(player[1], from)
       + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + cap.shown.map(function (c, i) {
-        // The dot stays on the line of the word before it; in the panel each effect with its minutes
+        // The dot stays on the line of the word before it. In the panel each effect with its minutes
         // takes a line of its own
         return '<span>' + (tabbed ? fxRowText(c, info[c]) : esc(TEXT.effects[c])) + (i < fx.length - 1 && !tabbed ? ' <b>•</b>' : '') + '</span>';
       }).join(' ') + '</span>' : '')
       + '</div>';
   }
 
-  // The invitation to play; offline there is no game to call to, only that nobody played
+  // The invitation to play. Offline there is no game to call to, only the note that nobody played
   function turn(wide, live) {
     return '<div class="tile turn' + (wide ? ' wide' : '') + '"><span class="nick">' + esc(wide ? TEXT.nobody : TEXT.turn)
       + '</span>' + (live ? '<span class="line">' + esc(TEXT.how) + '</span>' : '') + '</div>';
@@ -306,7 +236,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function streamPart(s) {
     var html = s.live ? '' : '<h2>' + esc(TEXT.lastStream) + '<span>'
       + (s.players.length ? esc(count(s.players.length + (s.more || 0), TEXT.players)) : '') + '</span></h2>';
-    // A mass flask works for minutes of a stream: past it the plate would hang until the next one
+    // A mass flask works for minutes of a stream, past it the plate would hang until the next one
     if (s.live && s.mass && TEXT.mass[s.mass]) {
       var massLeft = tabbed && typeof s.massMin === 'number' ? left(s.massMin) : null;
       html += '<div class="banner ' + s.mass + '"' + (massLeft !== null ? ' data-hint="!' + s.mass + '" tabindex="0" role="button"' : '') + '>'
@@ -342,7 +272,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   // ---------- the month ----------
   // How far the month has gone by the viewer's calendar, today counted as a day left, as on the overlay.
-  // null – the month of the snapshot is not the current one
+  // null when the month of the snapshot is not the current one
   function progress(m) {
     var now = new Date(), key = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
     if (m.final || key !== m.m) return null;
@@ -392,7 +322,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
 
   // ---------- an effect explained ----------
-  // One effect as a row: its plate, the minutes left and a bar of them, what it does
+  // One effect as a row with its plate, the minutes left with their bar, and what it does
   function hintText(c) {
     var r = rules(), curse = r.curse;
     var vars = c === 'c' ? { top: curse[0], step: curse[1], floor: curse[2], hold: curse[3] }
@@ -405,7 +335,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       : c === 'f' ? { hold: r.full.f } : {};
     return fill(TEXT.hints[c], vars);
   }
-  // The mass flasks' own minutes and the length of БЛАГОСЛОВЕНИЕ's gifts; a snapshot older than these
+  // The mass flasks' own minutes and the length of БЛАГОСЛОВЕНИЕ's gifts. A snapshot older than these
   // keys falls back to the flask's minutes and a gift as long as a bought one
   function flaskMinutes() { var r = rules(); return r.flask === undefined ? r.full.l : r.flask; }
   function guardMinutes() { var r = rules(); return r.guard === undefined ? r.full.s : r.guard; }
@@ -417,7 +347,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function plate(cls, icon, name) {
     return '<span class="e ' + cls + '">' + (icon ? '<svg aria-hidden="true"><use href="#i-' + icon + '"/></svg>' : '') + esc(name) + '</span>';
   }
-  // A legend entry: the plate and the start of its text as far as it fits, the whole text opens under them
+  // A legend entry, the plate and the start of its text as far as it fits. The whole text opens under them
   function legendRow(cls, icon, name, text) {
     return '<details class="lg"><summary>' + plate(cls, icon, name) + '<span class="tag">' + esc(text) + '</span></summary><p>' + esc(text) + '</p></details>';
   }
@@ -444,8 +374,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (c === 'g' && e) html += e.m !== null ? ladder(e.m) : '<p class="waits">' + esc(TEXT.waits) + '</p>';
     return html + '<p>' + esc(hintText(c)) + '</p></div>';
   }
-  // The curse's way down: the maxima passed, the one now, the ones ahead. A doubled curse falls by
-  // smaller steps: the step at or below its ceiling stands for it
+  // The curse's way down, the maxima passed, the one now and the ones ahead. A doubled curse falls by
+  // smaller steps, so the step at or below its ceiling stands for it
   function ladder(now) {
     var curse = rules().curse, steps = [], mark = false;
     for (var n = curse[0]; n > curse[2]; n -= curse[1]) steps.push(n);
@@ -458,8 +388,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       return '<span class="' + (n > now ? 'gone' : here ? 'now' : '') + '">' + n + '</span>';
     }).join('<i></i>') + '</div>';
   }
-  // again – a redraw of the open sheet: nothing moves if its text is the same, otherwise the card keeps
-  // its scroll and its opened entries, and does not slide in anew
+  // again means a redraw of the open sheet. Nothing moves if its text is the same, otherwise the card keeps
+  // its scroll and its opened entries and does not slide in anew
   function sheet(what, again) {
     sheetFor = what;
     var box = $('sheet'), html;
@@ -496,7 +426,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function closeSheet() { sheetFor = sheetHtml = null; $('sheet').hidden = true; }
 
   // ---------- the viewer's own tab ----------
-  // A player's place in the whole stream: the list's index plus the players cut before it (gaps)
+  // A player's place in the whole stream, the list's index plus the players cut before it (gaps)
   function placeOfIndex(s, i) {
     return (s.gaps || []).reduce(function (n, g) { return g[0] <= i ? n + g[1] : n; }, i + 1);
   }
@@ -508,7 +438,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     var i = -1;
     s.players.forEach(function (p, n) { if (p[0] === me) i = n; });
     if (i < 0) {
-      // A list cut to fit Twitch's limit may have left the viewer out: they may well have thrown
+      // A list cut to fit Twitch's limit may have left the viewer out, though they may well have thrown
       var none = s.more ? TEXT.meCut : TEXT.noRoll;
       return '<div class="mecard ask"><p class="big">' + esc(none) + '</p>' + (s.live && !s.more ? '<p>' + esc(TEXT.how) + '</p>' : '') + '</div>';
     }
@@ -534,7 +464,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (!me || !m || !m.all) return '';
     var row = m.all.filter(function (r) { return r[0] === me; })[0];
     if (!row) return '';
-    // A place among every player of the month: one more than those with more such titles
+    // A place among every player of the month, one more than those with more such titles
     function placeOf(k) {
       if (!row[k]) return '–';
       return 1 + m.all.filter(function (r) { return r[k] > row[k]; }).length;
@@ -547,9 +477,9 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
 
   // ---------- the viewer's history ----------
-  // An event's colour: the effect it is about, a mass flask's own, or a plain throw
+  // An event's colour, from the effect it is about, a mass flask's own, or a plain throw
   var EV_COLOUR = { c: 'c', C: 'c', g: 'g', s: 's', B: 'b', w: 'w', W: 'w', u: 'w', l: 'l', k: 'k', f: 'f', F: 'f', a: 'agony', b: 'blessing' };
-  // When it was: minutes ago during the stream, the minute of the stream after it
+  // When it was, minutes ago during the stream and the minute of the stream after it
   function when(s, minute) {
     if (!s.live) return fill(TEXT.atMinute, { n: minute + 1 });
     var total = s.sum && typeof s.sum.minutes === 'number' ? s.sum.minutes : null;
@@ -558,8 +488,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (n < 1) return TEXT.agoNow;
     return n < 60 ? fill(TEXT.ago, { n: n }) : fill(TEXT.agoH, { h: Math.floor(n / 60), m: n % 60 });
   }
-  // One event as the game writes it, «P66.2.71.15»: the code, the minute of the stream, the other player
-  // (an index into players, a nick if cut, nothing – the viewer), a, b
+  // One event as the game writes it, «P66.2.71.15». The code, the minute of the stream, the other player
+  // (an index into players, a nick if cut, empty for the viewer), a and b
   function histRow(s, event) {
     var type = event.charAt(0), f = event.slice(1).split('.');
     var ref = f[1] || '', a = f[2] || '', b = f[3] || '';
@@ -597,7 +527,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function sumPart(s) {
     var u = s.sum;
     if (!u) return streamPart(s);
-    var d = new Date(u.day + 'T12:00:00'), day = d.getDate() + ' ' + TEXT.monthsOf[d.getMonth()];
+    var d = new Date(u.day + 'T12:00:00'), day = isNaN(d) ? u.day : DAY_MONTH.format(d);
     var timed = typeof u.minutes === 'number', when = { day: day, h: Math.floor(u.minutes / 60), m: u.minutes % 60 };
     var sub = s.live ? (timed ? fill(TEXT.sumGoing, when) : '') : fill(timed ? TEXT.sumWhen : TEXT.sumDay, when);
     var html = '<h2>' + esc(s.live ? TEXT.sumLive : TEXT.sumHead) + '<span>' + esc(sub) + '</span></h2>';
@@ -611,7 +541,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     }).join('') + '</div>';
     var rows = [];
     ['hundred', 'one'].forEach(function (k) {
-      // Only the most frequent: several nicks only when their counts are equal
+      // Only the most frequent, several nicks only when their counts are equal
       var most = u[k] && u[k].length ? Math.max.apply(null, u[k].map(function (h) { return h[1]; })) : 0;
       if (most) rows.push([k, u[k].filter(function (h) { return h[1] === most; }).map(function (h) { return nickname(h[0]) + (h[1] > 1 ? ' <i>×' + h[1] + '</i>' : ''); }).join(' ')]);
     });
@@ -627,7 +557,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     }).join('') + '</div>' : '';
     return html;
   }
-  // Every player of the finished stream under the water: the best SHOWN, the rest counted, the viewer
+  // Every player of the finished stream under the water. The best SHOWN, the rest counted, the viewer
   // on a tile of their own past the count, as on the game's tab
   function allPart(s) {
     if (!s.sum || !s.players.length || s.live) return '';
@@ -639,8 +569,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     return html + (own.length ? tiles(own, '', false) : '');
   }
 
-  // What is on now stands in the sky, the other part under the water: the month while a stream is
-  // live, the last stream between streams
+  // What is on now stands in the sky, the other part under the water. The month goes up while a stream
+  // is live, the last stream between streams
   function render() {
     var live = $('live');
     live.hidden = $('water').hidden = !state;
@@ -672,7 +602,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   function refresh() { return '<button type="button" class="refresh">' + esc(TEXT.refresh) + '</button>'; }
 
-  // A changed number runs to its new value; a screen reader waits for the last one
+  // A changed number runs to its new value. A screen reader waits for the last one
   function countUp() {
     var body = $('body'), numbers = Array.prototype.slice.call(body.querySelectorAll('[data-from]'));
     if (!numbers.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -698,13 +628,13 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   // ---------- size ----------
   // The window on the video may be far wider than the panel, and Twitch may shrink a wide page to fit
-  // the player: the page grows with its frame, so its text keeps its share of the window
+  // the player. The page grows with its frame, so its text keeps its share of the window
   function fit() {
     var w = window.innerWidth, h = window.innerHeight;
     var zoom = w > BASE_WIDTH ? w / BASE_WIDTH : w >= PANEL_WIDTH || mobile ? 1 : Math.max(MIN_ZOOM, w / PANEL_WIDTH);
     if (mobile) zoom = Math.min(zoom, MOBILE_ZOOM);
     document.body.style.zoom = zoom;
-    // Media queries see the frame, not the zoomed layout: the layout's own size picks the packing
+    // Media queries see the frame, not the zoomed layout, so the layout's own size picks the packing
     document.body.classList.toggle('narrow', w / zoom < NARROW);
     document.body.classList.toggle('low', h / zoom < LOW);
     settle();
@@ -730,7 +660,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (ext) me = ownNick(s);
     render();
   }
-  // A broadcast waits for the video. The newest one always ends up on screen: one shown at once drops
+  // A broadcast waits for the video. The newest one always ends up on screen. One shown at once drops
   // those still waiting, and a shorter delay never puts a later one before an earlier one
   function later(s) {
     if (!s) return;
@@ -750,7 +680,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // The count of reloads lives in the frame's history entry, which a reload keeps and nothing stores
   function keepTries(n) {
     tries = n;
-    try { history.replaceState({ tries: n }, ''); } catch (e) { /* counted anew after the reload */ }
+    // Without a history entry the count starts anew after the reload
+    try { history.replaceState({ tries: n }, ''); } catch (e) {}
   }
   function heard() {
     heardAt = Date.now();
@@ -767,7 +698,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     keepTries(tries + 1);
     location.reload();
   }
-  // A page nobody sees waits: it is measured again as soon as it is looked at
+  // A page nobody sees waits and is measured again as soon as it is looked at
   function watch() {
     if (document.hidden) return;
     var quiet = Date.now() - heardAt, offline = !!state && !state.live;
@@ -782,22 +713,23 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (login === me && ask === canAsk) return;
     me = login;
     canAsk = ask;
-    // Nothing in the game moved: the list is drawn anew without its animations
+    // Nothing in the game moved, so the list is drawn anew without its animations
     before = null;
     render();
   }
-  // The viewer's login: the nick in the snapshot that stands by their account id
+  // The viewer's login, the nick in the snapshot that stands by their account id
   function ownNick(s) {
     var ids = (s && s.ids) || {};
     return (myId && Object.keys(ids).filter(function (nick) { return ids[nick] === myId; })[0]) || null;
   }
-  // Who is watching, if they let the extension know. Read from the token Twitch signs: the app on a
+  // Who is watching, if they let the extension know, read from the token Twitch signs. The app on a
   // phone gives no token for Twitch's API, so the login cannot be asked for there
   function recognise(auth) {
     var claims = {};
+    // A token of another shape names nobody
     try {
       claims = JSON.parse(atob(auth.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    } catch (e) { /* a token of another shape names nobody */ }
+    } catch (e) {}
     // The streamer is never asked on their own channel
     myId = claims.user_id || (claims.role === 'broadcaster' ? claims.channel_id : null) || null;
     // A viewer without an account («A…») has nobody to show
@@ -805,7 +737,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
 
   $('name').textContent = TEXT.name;
-  // Twitch asks the viewer itself; a «yes» comes back through onAuthorized
+  // Twitch asks the viewer itself, and a «yes» comes back through onAuthorized
   $('body').addEventListener('click', function (event) {
     if (event.target.classList.contains('show-me') && ext) ext.actions.requestIdShare();
     if (event.target.classList.contains('refresh')) reload();
@@ -826,7 +758,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   });
   // The minutes on the viewer's tab and in a hint count down between snapshots
   setInterval(function () { if (tabbed && state && state.live) { before = null; render(); } }, 20000);
-  // Once poured, the new colours are the tile's own: the old ones would show as a rim at its edge
+  // Once poured, the new colours are the tile's own, or the old ones would show as a rim at its edge
   $('sky').addEventListener('animationend', function (event) {
     var el = event.target;
     if (!el.classList.contains('pour')) return;
@@ -840,7 +772,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   var ext = window.Twitch && window.Twitch.ext;
   if (params.get('demo') || !ext) {
-    // Twitch's helper is loaded outside Twitch too: the demo is not its page, and ?me= names the viewer
+    // Twitch's helper is loaded outside Twitch too, so the demo is not its page, and ?me= names the viewer
     ext = null;
     var demo = params.get('demo') === 'off' ? DEMO_OFF : DEMO;
     if (params.get('mass')) { demo.mass = params.get('mass'); demo.massMin = 12; }
@@ -855,7 +787,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     delayMs = isFinite(lag) && lag > 0 ? Math.min(lag * 1000, MAX_DELAY_MS) : 0;
   });
   ext.onAuthorized(recognise);
-  // The segment is the snapshot of when the page opened: a broadcast that came before it is newer
+  // The segment is the snapshot of when the page opened, so a broadcast that came before it is newer
   var broadcast = false;
   ext.configuration.onChanged(function () {
     var segment = ext.configuration.broadcaster;
@@ -872,4 +804,3 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   document.addEventListener('visibilitychange', watch);
   render();
 })();
-

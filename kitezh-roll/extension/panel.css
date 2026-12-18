@@ -1,5 +1,5 @@
-/* The panel: Lake Svetloyar in lavender. The sky holds what is on now, the water under the wave holds
-   the rest; coral is the best title, night blue the worst. Twitch gives it 318 px of width */
+/* The panel, Lake Svetloyar in lavender. The sky holds what is on now, the water under the wave holds
+   the rest. Coral is the best title, night blue the worst. Twitch gives it 318 px of width */
 @font-face { font-family: 'Alegreya Sans'; font-weight: 500; font-display: swap; src: url(fonts/alegreya-sans-500-cyrillic.woff2) format('woff2');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @font-face { font-family: 'Alegreya Sans'; font-weight: 500; font-display: swap; src: url(fonts/alegreya-sans-500-latin.woff2) format('woff2');
@@ -20,9 +20,9 @@
 :root {
   --sky: #e8e1fb; --haze: #cfc3f3; --line: #ddd4f8; --sheet: #f8f6ff; --ink: #221d52; --soft: #564d8e;
   --coral: #ff7a5c; --night: #2a2a70; --deep: #12123a;
-  /* Bright right under the wave, black at the bed: the depth of the lake */
+  /* The depth of the lake, bright right under the wave and black at the bed */
   --water: linear-gradient(#78b9dc, #396da6 22px, #2b5797 22%, #1b3475 46%, #0e1748 70%, #070926 88%, #04051a);
-  /* One colour an effect, pale enough for the ink text on it */
+  /* One colour per effect, pale enough for the ink text on it */
   --fx-c: #cdb2f8; --fx-s: #a6c9fb; --fx-b: #ffe07f; --fx-w: #b4e5a4; --fx-f: #8fe0dc; --fx-l: #ffc27d; --fx-k: #f3a6c3;
   --body: 'Alegreya Sans', system-ui, sans-serif; --name: 'Alegreya Sans SC', var(--body);
 }
@@ -47,7 +47,7 @@ body { display: flex; flex-direction: column; background: var(--sky); color: var
 .water .wave { width: calc(100% + 20px); height: 9px; margin: -1px -10px 6px; overflow: hidden; transform: scaleY(-1); flex: none; }
 .wave svg { display: block; width: 200%; height: 100%; fill: var(--sky); animation: drift 50s linear infinite; }
 /* Daylight comes in through the surface and dies in the water above the city. The beams shimmer, each at
-   its own pace; only opacity and transform move, which the browser animates without redrawing the page */
+   its own pace. Only opacity and transform move, which the browser animates without redrawing the page */
 .rays { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 78px); overflow: hidden; pointer-events: none; }
 .long .rays { height: calc(100% - 112px); }
 .rays i { position: absolute; top: 0; height: 100%; transform-origin: top; transform: skewX(var(--lean));
@@ -64,7 +64,7 @@ body { display: flex; flex-direction: column; background: var(--sky); color: var
 .water .wave { position: relative; z-index: 1; }
 .water .under { position: relative; z-index: 1; flex: none; }
 .water h2, .water .note { text-shadow: 0 1px 3px #0f2c5ccc; }
-/* Sunken Kitezh closes the page: always whole, on the bed of the lake. It takes the height that is left,
+/* Sunken Kitezh closes the page, always whole, on the bed of the lake. It takes the height that is left,
    up to the page's width, and shrinks to fit a page that would otherwise just miss its frame */
 .deep { flex: 1 0 52px; position: relative; margin: -3px -10px 0; overflow: hidden; }
 .long .deep { flex-basis: 110px; }
@@ -88,7 +88,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .banner { border-radius: 10px; padding: 7px 12px; margin-bottom: 6px; font-size: 14px; font-weight: 700; background: #6a4fb8; color: #fff; }
 .banner.blessing { background: var(--fx-b); color: var(--ink); }
 
-/* A title on now: a bar of the full width */
+/* A title on now, a bar of the full width */
 .title { display: flex; align-items: center; gap: 6px; min-height: 46px; border-radius: 10px; padding: 3px 10px; margin-bottom: 4px; }
 .title .who { flex: 1; min-width: 0; }
 .title .t { display: block; font-size: 13.5px; line-height: 15px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
@@ -97,12 +97,12 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .best { background: var(--coral); color: var(--ink); }
 .worst { background: var(--night); color: #fff; }
 .water .worst { background: var(--deep); }
-/* An effect on a holder: a plate with an icon and a word */
+/* An effect on a holder, a plate with an icon and a word */
 .fx { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12.5px; line-height: 15px; }
 .e { display: inline-flex; align-items: center; gap: 3px; border-radius: 8px; padding: 1px 5px 1px 3px; white-space: nowrap; color: var(--ink); background: var(--fx); }
 .e svg { width: 12px; height: 12px; flex: none; }
 .e.c { --fx: var(--fx-c); } .e.s { --fx: var(--fx-s); } .e.b { --fx: var(--fx-b); } .e.w { --fx: var(--fx-w); } .e.f { --fx: var(--fx-f); } .e.l { --fx: var(--fx-l); } .e.k { --fx: var(--fx-k); }
-/* The last stream's titles: two cards side by side */
+/* The last stream's titles, two cards side by side */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
 .pair .title { margin: 0; padding: 4px 10px; gap: 4px; }
 .pair .title .t { font-size: 13px; }
@@ -110,7 +110,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .pair .title .v { font-size: 25px; line-height: 30px; align-self: flex-end; }
 .nick { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The viewer's own nick, seen by them alone: a raspberry plate, a colour no effect or title has */
+/* The viewer's own nick, seen by them alone, on a raspberry plate, a colour no effect or title has */
 .me { display: inline-block; max-width: 100%; border-radius: 6px; padding: 0 6px; background: #b0005a; color: #fff; }
 .title .nick.me, .tile .nick.me, .top .nick.me { width: fit-content; }
 .tile .nick.me { margin-left: -4px; }
@@ -118,9 +118,8 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .show-me:hover { background: #fff; }
 .show-me:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* A player: the nick and the roll on top, the effects in a line below. The tile takes their colours – one
-   fills it, several split it into equal bands in the order of the words. Every row is as high as the
-   highest one, so an effect never changes the size of one tile alone */
+/* A player, the nick and the roll on top, the effects below in their colours, several as equal bands in the order of the
+   words. Every row is as high as the highest one, so an effect never changes the size of one tile alone */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 5px; }
 .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 6px; min-height: 42px; border-radius: 8px; padding: 4px 8px 3px; background: var(--sheet); color: var(--ink); }
 .tile .nick { font-size: 16px; line-height: 19px; }
@@ -134,8 +133,8 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .tile.turn .line { color: var(--soft); }
 .tile.wide { grid-column: 1 / -1; min-height: 56px; align-content: center; padding-left: 12px; }
 
-/* What changed, once: a ring around a new roll, the colours of an effect poured over the tile, a gleam over
-   the new best title, water over the new worst one */
+/* What changed, shown once. A ring around a new roll, an effect's colours poured over the tile, a gleam
+   over the new best title, water over the new worst one */
 .tile, .title { position: relative; isolation: isolate; }
 .title { overflow: hidden; }
 .fresh::after, .crowned::after, .sunk::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
@@ -161,7 +160,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .top .tag { display: block; font-size: 13px; line-height: 14px; color: var(--soft); }
 .top .v { font-size: 17px; font-weight: 800; }
 .top .none { color: var(--soft); }
-/* The last month's winners: a row each from edge to edge, in the colours of their titles */
+/* The last month's winners, a row each from edge to edge, in the colours of their titles */
 .past { margin-top: 6px; border-radius: 10px; overflow: hidden; }
 .past p { margin: 0; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; padding: 3px 10px; font-size: 14.5px; line-height: 17px; }
 .past p { font-weight: 700; }
@@ -178,13 +177,13 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .stale + .refresh { margin: 0 3px 8px; }
 .empty { margin: 0; padding: 24px 16px; text-align: center; font-size: 15px; }
 
-/* A low layout – a phone on its side, a small player – leaves the height to the list (fit() sets
-   .low and .narrow by the zoomed layout's size, which a media query does not see) */
+/* A low layout (a phone on its side, a small player) leaves the height to the list. fit() sets
+   .low and .narrow by the zoomed layout's size, which a media query does not see */
 .low .head { height: 38px; }
 .low .head .logo { width: 26px; height: 26px; }
 .low .tabs { margin-bottom: 5px; }
 .low .tabs button { padding: 3px 0; font-size: 14px; }
-/* A narrow window on the video: one column, the name on one line */
+/* A narrow window on the video gets one column and the name on one line */
 .narrow .head .name { font-size: 17px; }
 .narrow .head .logo { width: 26px; height: 26px; }
 /* The effects of a title holder go under the nick */
@@ -279,7 +278,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .pair .title { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .sheet .card { animation: none; } }
 
-/* The panel's effects with their minutes: one a line on a tile, under the nick on a title */
+/* The panel's effects with their minutes, one per line on a tile, under the nick on a title */
 .tabbed .tile .line span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .tabbed .tile .line i { font-style: normal; }
 .tabbed .tile .line em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -293,7 +292,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .rows p.worst { background: #32327e; color: #fff; }
 .fxtop .e { text-transform: uppercase; letter-spacing: .02em; }
 
-/* The evil eye, the mass flasks and the titles as plates; the legend's folded entries */
+/* The evil eye, the mass flasks and the titles as plates, and the legend's folded entries */
 :root { --fx-g: #c7b9d6; }
 .e.g { --fx: var(--fx-g); }
 .bar.g { --b: #8f6fb0; } .bar.agony { --b: #6a4fb8; } .bar.blessing { --b: #e0aa1a; }
@@ -316,7 +315,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .lg[open] .tag { display: none; }
 .lg p { margin: 0 3px 8px; font-size: 13.5px; line-height: 17px; }
 .sheet .card.still { animation: none; }
-/* The viewer's history: a coloured dot for what it was about, the line, how long ago */
+/* The viewer's history, a coloured dot for what it was about, the line and how long ago */
 .hist { margin: 4px 0 6px; }
 .hrow { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; border-top: 1px solid var(--line); }
 .hrow:first-child { border-top: 0; }
