@@ -120,8 +120,8 @@ p { margin: 0; max-width: 96ch; }
   // A limit set to 0 is no limit
   function lim(v) { return v || INF; }
   var ROLES = [
-    { id: 'follower', name: 'Фолловер', c: '--st-follower', cd: ENV.COOLDOWN_REGULAR, quota: lim(ENV.QUOTA_FOLLOWER_PER_HOUR),
-      cmds: lim(ENV.PER_STREAM_FOLLOWER), rolls: ENV.ROLL_FREE_PER_SESSION, rw: lim(ENV.REWARD_LIMIT_FOLLOWER), hint: true },
+    { id: 'follower', name: 'Фолловер', c: '--st-follower', cd: ENV.COOLDOWN_FOLLOWER, quota: lim(ENV.QUOTA_FOLLOWER_PER_HOUR),
+      cmds: lim(ENV.PER_STREAM_FOLLOWER), rolls: ENV.ROLL_FREE_FOLLOWER, rw: lim(ENV.REWARD_LIMIT_FOLLOWER), hint: true },
     { id: 'vip', name: 'VIP', c: '--st-vip', cd: ENV.COOLDOWN_VIP, quota: lim(ENV.QUOTA_VIP_PER_HOUR),
       cmds: lim(ENV.PER_STREAM_VIP), rolls: ENV.ROLL_FREE_VIP, rw: lim(ENV.REWARD_LIMIT_VIP), hint: true },
     { id: 'mod', name: 'Модер', c: '--st-mod', cd: 0, quota: lim(ENV.QUOTA_MOD_PER_HOUR),
@@ -292,7 +292,7 @@ p { margin: 0; max-width: 96ch; }
         },
         {
           label: 'Маскот на экране:',
-          d: 'Маскот в кадре стрима живёт от активности чата: бот считает, сколько разных людей писали за последние ' + dur(ENV.MASCOT_WINDOW_SECONDS / 60) + ' Стример и сам бот тоже в счёте, число сообщений от одного человека роли не играет. Меньше ' + ENV.MASCOT_SIT + ' – маскот лежит, от ' + ENV.MASCOT_SIT + ' – сидит, от ' + ENV.MASCOT_STAND + ' – стоит, от ' + ENV.MASCOT_DANCE + ' – танцует, и с каждым следующим танец быстрее, до ×' + ENV.MASCOT_MAX_RATE + '. Вверх поза меняется сразу, вниз – по одной, не чаще раза в ' + ENV.MASCOT_STEP_DOWN_SECONDS + ' сек.',
+          d: 'Маскот в кадре стрима живёт от активности чата: бот считает, сколько разных людей писали за последние ' + dur(ENV.MASCOT_WINDOW_SECONDS / 60) + ' Стример и сам бот тоже в счёте, число сообщений от одного человека роли не играет. Меньше ' + ENV.MASCOT_SIT + ' – маскот лежит, от ' + ENV.MASCOT_SIT + ' – сидит, от ' + ENV.MASCOT_STAND + ' – стоит, от ' + ENV.MASCOT_DANCE + ' – танцует, и с каждым следующим танец быстрее, до ×1.5. Вверх поза меняется сразу, вниз – по одной, не чаще раза в ' + ENV.MASCOT_STEP_DOWN_SECONDS + ' сек.',
           ex: (ENV.MASCOT_DANCE) + '-й пишущий за это время – маскот пускается в пляс. Чат замолчал – маскот встаёт, садится и ложится, по одной позе за раз.',
           val: fixed('По активности'),
         },
@@ -443,19 +443,19 @@ p { margin: 0; max-width: 96ch; }
         },
         {
           label: 'Обращения за час:',
-          d: 'Личная квота запросов к AI за скользящие ' + ENV.QUOTA_WINDOW_MINUTES + ' мин. (команды и обращения). Счётчик хранится в базе и не сбрасывается при перезапуске бота. Запрос, отклонённый из-за ошибки ввода, не учитывается. Отказ по квоте отправляется не чаще одного раза в 30 сек., с припиской «С сабкой лимиты шире.», если подписка повысила бы лимит.',
+          d: 'Личная квота запросов к AI за скользящие 60 мин. (команды и обращения). Счётчик хранится в базе и не сбрасывается при перезапуске бота. Запрос, отклонённый из-за ошибки ввода, не учитывается. Отказ по квоте отправляется не чаще одного раза в 30 сек., с припиской «С сабкой лимиты шире.», если подписка повысила бы лимит.',
           ex: function (r) {
             if (unl(r)) return '';
             return 'Запрос № ' + (r.quota + 1) + ' за час – «@ник, на час хватит: ' + r.quota + ' ' + pl(r.quota, 'обращение', 'обращения', 'обращений') + ' уже потрачено. Следующее через 14 мин., а команды вроде !roll и !rollstat работают как обычно.»';
           },
           val: function (r) {
             if (unl(r)) return { v: '∞', why: UNLIMITED };
-            return { v: n(r.quota), why: r.quota + ' ' + pl(r.quota, 'запрос', 'запроса', 'запросов') + ' за любые ' + ENV.QUOTA_WINDOW_MINUTES + ' мин.' };
+            return { v: n(r.quota), why: r.quota + ' ' + pl(r.quota, 'запрос', 'запроса', 'запросов') + ' за любые 60 мин.' };
           },
         },
         {
           label: 'Потолок канала ' + ENV.QUOTA_CHANNEL_PER_HOUR + '/ч:',
-          d: 'Общий лимит запросов к AI для всего чата за скользящие ' + ENV.QUOTA_WINDOW_MINUTES + ' мин. При превышении закрываются только AI-команды. Команды !roll, !rollstat, !rollboard и !stat продолжают работать.',
+          d: 'Общий лимит запросов к AI для всего чата за скользящие 60 мин. При превышении закрываются только AI-команды. Команды !roll, !rollstat, !rollboard и !stat продолжают работать.',
           ex: function (r) {
             if (r.id === 'streamer') return '';
             return (ENV.QUOTA_CHANNEL_PER_HOUR + 1) + '-й запрос чата за час – «обращения к нейронке закрыты до конца часа».';
