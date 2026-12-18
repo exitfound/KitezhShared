@@ -113,8 +113,8 @@ p { margin: 0; max-width: 96ch; }
 <script src="numbers.js"></script>
 <script>
 (function () {
-  // The bot's numbers by the names of its .env.example. numbers.js is written by the bot's repository
-  // (task pages), so a number that is a setting of the bot is never typed into a text here
+  // The bot's numbers, a setting by its name in .env.example and a constant as Class_NAME. numbers.js is
+  // written by the bot's repository (task pages), so a number of the bot is never typed into a text here
   var ENV = window.BOT_NUMBERS;
   var INF = Infinity;
   // A limit set to 0 is no limit
@@ -144,10 +144,10 @@ p { margin: 0; max-width: 96ch; }
   function unl(r) { return r.quota === INF; }
 
   // Derived numbers, by the formulas of src/roll/rules.py: luck_of(), luck_chance(), choke_step()
-  function chance(strength) { return Math.min(100, ENV.REWARD_FLASK_LUCK_STEP * ENV.REWARD_FLASK_LUCK_THROWS * strength) + '%'; }
-  var LUCK_BLESSED = Math.round((ENV.ROLL_MAX + ENV.REWARD_FLASK_LUCK_FLOOR) / 2);
-  var LUCK_AGONY = Math.round(ENV.REWARD_FLASK_LUCK_FLOOR * ENV.REWARD_FLASK_AGONY_LUCK_TOP / ENV.ROLL_MAX);
-  var CHOKE = ENV.REWARD_FLASK_CHOKE_STEP;
+  function chance(strength) { return Math.min(100, ENV.Rewards_LUCK_STEP * ENV.Rewards_LUCK_THROWS * strength) + '%'; }
+  var LUCK_BLESSED = Math.round((ENV.ROLL_MAX + ENV.Rewards_LUCK_FLOOR) / 2);
+  var LUCK_AGONY = Math.round(ENV.Rewards_LUCK_FLOOR * ENV.Rewards_AGONY_LUCK_TOP / ENV.ROLL_MAX);
+  var CHOKE = ENV.Rewards_CHOKE_STEP;
   // The most a cursed player's throws can give, from the curse down to its bottom: '75 → 65 → … → 25'
   function ceilings() {
     var list = [], c = ENV.REWARD_CURSE_CEILING;
@@ -292,7 +292,7 @@ p { margin: 0; max-width: 96ch; }
         },
         {
           label: 'Маскот на экране:',
-          d: 'Маскот в кадре стрима живёт от активности чата: бот считает, сколько разных людей писали за последние ' + dur(ENV.MASCOT_WINDOW_SECONDS / 60) + ' Стример и сам бот тоже в счёте, число сообщений от одного человека роли не играет. Меньше ' + ENV.MASCOT_SIT + ' – маскот лежит, от ' + ENV.MASCOT_SIT + ' – сидит, от ' + ENV.MASCOT_STAND + ' – стоит, от ' + ENV.MASCOT_DANCE + ' – танцует, и с каждым следующим танец быстрее, до ×1.5. Вверх поза меняется сразу, вниз – по одной, не чаще раза в ' + ENV.MASCOT_STEP_DOWN_SECONDS + ' сек.',
+          d: 'Маскот в кадре стрима живёт от активности чата: бот считает, сколько разных людей писали за последние ' + dur(ENV.MASCOT_WINDOW_SECONDS / 60) + ' Стример и сам бот тоже в счёте, число сообщений от одного человека роли не играет. Меньше ' + ENV.MASCOT_SIT + ' – маскот лежит, от ' + ENV.MASCOT_SIT + ' – сидит, от ' + ENV.MASCOT_STAND + ' – стоит, от ' + ENV.MASCOT_DANCE + ' – танцует, и с каждым следующим танец быстрее, до ×' + ENV.Mascot_MAX_RATE + '. Вверх поза меняется сразу, вниз – по одной, не чаще раза в ' + ENV.MASCOT_STEP_DOWN_SECONDS + ' сек.',
           ex: (ENV.MASCOT_DANCE) + '-й пишущий за это время – маскот пускается в пляс. Чат замолчал – маскот встаёт, садится и ложится, по одной позе за раз.',
           val: fixed('По активности'),
         },
@@ -443,19 +443,19 @@ p { margin: 0; max-width: 96ch; }
         },
         {
           label: 'Обращения за час:',
-          d: 'Личная квота запросов к AI за скользящие 60 мин. (команды и обращения). Счётчик хранится в базе и не сбрасывается при перезапуске бота. Запрос, отклонённый из-за ошибки ввода, не учитывается. Отказ по квоте отправляется не чаще одного раза в 30 сек., с припиской «С сабкой лимиты шире.», если подписка повысила бы лимит.',
+          d: 'Личная квота запросов к AI за скользящие ' + ENV.Quota_WINDOW_MINUTES + ' мин. (команды и обращения). Счётчик хранится в базе и не сбрасывается при перезапуске бота. Запрос, отклонённый из-за ошибки ввода, не учитывается. Отказ по квоте отправляется не чаще одного раза в 30 сек., с припиской «С сабкой лимиты шире.», если подписка повысила бы лимит.',
           ex: function (r) {
             if (unl(r)) return '';
             return 'Запрос № ' + (r.quota + 1) + ' за час – «@ник, на час хватит: ' + r.quota + ' ' + pl(r.quota, 'обращение', 'обращения', 'обращений') + ' уже потрачено. Следующее через 14 мин., а команды вроде !roll и !rollstat работают как обычно.»';
           },
           val: function (r) {
             if (unl(r)) return { v: '∞', why: UNLIMITED };
-            return { v: n(r.quota), why: r.quota + ' ' + pl(r.quota, 'запрос', 'запроса', 'запросов') + ' за любые 60 мин.' };
+            return { v: n(r.quota), why: r.quota + ' ' + pl(r.quota, 'запрос', 'запроса', 'запросов') + ' за любые ' + ENV.Quota_WINDOW_MINUTES + ' мин.' };
           },
         },
         {
           label: 'Потолок канала ' + ENV.QUOTA_CHANNEL_PER_HOUR + '/ч:',
-          d: 'Общий лимит запросов к AI для всего чата за скользящие 60 мин. При превышении закрываются только AI-команды. Команды !roll, !rollstat, !rollboard и !stat продолжают работать.',
+          d: 'Общий лимит запросов к AI для всего чата за скользящие ' + ENV.Quota_WINDOW_MINUTES + ' мин. При превышении закрываются только AI-команды. Команды !roll, !rollstat, !rollboard и !stat продолжают работать.',
           ex: function (r) {
             if (r.id === 'streamer') return '';
             return (ENV.QUOTA_CHANNEL_PER_HOUR + 1) + '-й запрос чата за час – «обращения к нейронке закрыты до конца часа».';
@@ -603,8 +603,8 @@ p { margin: 0; max-width: 96ch; }
         },
         {
           label: 'Случайная фласка за ' + points(ENV.REWARD_COST_FLASK) + ':',
-          d: 'Выпадает одна из пяти фласок, действие – ' + ENV.REWARD_FLASK_MINUTES + ' мин.: обмен, удача и удушение – по 30%, круговерть и благословение – по 5%. ФЛАСКА ОБМЕНА: Roll покупателя меняется с Roll случайного игрока – не под щитом, Благодатью или другой фласкою обмена и не с тем же числом; обоих не перебрасывают, а сами они не бросают и не перебрасывают; щит, проклятие и очищение им доступны, проклясть их тоже можно; удержание – ' + ENV.REWARD_FLASK_SWAP_HOLD_MINUTES + ' мин.; обмен полный: проклятие, Сглаз, щит, Благодать, оберег, удача и удушение уходят вместе с Roll к другому участнику, а перешедшие удача и удушение на время удержания замирают и потом идут оставшееся время; новую фласку пить можно, повторный обмен держит дольше. ФЛАСКА УДАЧИ: свои Roll идут от ' + ENV.REWARD_FLASK_LUCK_FLOOR + ' до ' + ENV.ROLL_MAX + ', шанс выбить ' + ENV.ROLL_MAX + ' – ' + ENV.REWARD_FLASK_LUCK_STEP + '% за каждый свой Roll, до ' + chance(1) + ' к ' + ENV.REWARD_FLASK_LUCK_THROWS + '-му; проклятие не ложится, чужой переброс обычный. Проклятие сильнее удачи: проклятому она начинает действовать, когда проклятие спадёт. ФЛАСКА УДУШЕНИЯ: каждую минуту от выпивания Roll покупателя теряет ' + CHOKE + ', не ниже ' + ENV.REWARD_FLASK_CHOKE_FLOOR + ' (Roll ниже не трогает), что бы он ни бросал; очищение её не снимает. Под круговертью удача вдвое слабее (Roll ' + LUCK_AGONY + '–' + ENV.REWARD_FLASK_AGONY_LUCK_TOP + ', до ' + chance(0.5) + ' на ' + ENV.REWARD_FLASK_AGONY_LUCK_TOP + '), удушение вдвое сильнее (−' + CHOKE * 2 + '); под благословением наоборот (удача ' + LUCK_BLESSED + '–' + ENV.ROLL_MAX + ' и до ' + chance(2) + ' на ' + ENV.ROLL_MAX + ', удушение −' + Math.max(1, Math.floor(CHOKE / 2)) + '). КРУГОВЕРТЬ ЧЕРНОМИРЬЯ: всем в чате, и молчащим, Roll от ' + ENV.ROLL_MIN + ' до ' + ENV.REWARD_FLASK_AGONY_TOP + ', каждого с шансом ' + ENV.REWARD_FLASK_AGONY_CURSE_PERCENT + '% проклинает, уже висящее проклятие удваивает (шаг вдвое меньше, на дне вдвое дольше), не спасает ничто, идущую удачу снимает, оставшееся удержание обмена удваивает и забирает всё, что раздал Светлояр, удвоенную Благодать тоже; ' + ENV.REWARD_FLASK_MINUTES + ' мин. любой бросок не выше ' + ENV.REWARD_FLASK_AGONY_THROW_TOP + '. БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: всем в чате Roll от ' + ENV.REWARD_FLASK_BLESS_FLOOR + ' до ' + ENV.ROLL_MAX + ' и щит или очищение с оберегом на ' + ENV.REWARD_FLASK_BLESS_GUARD_MINUTES + ' мин. – дольше купленных (проклятым – очищение), уже идущие щит, Благодать и оберег удваивает, удушение и удержание обмена снимаются; ' + ENV.REWARD_FLASK_MINUTES + ' мин. любой бросок не ниже ' + ENV.REWARD_FLASK_BLESS_THROW_FLOOR + '. Пока действует круговерть или благословение (' + ENV.REWARD_FLASK_MINUTES + ' мин., новая снимает прежнюю), работают только !roll, Доп. Roll и фласки, остальные награды возвращают баллы. Без своего Roll или когда обмену было бы не с кем меняться (например, игрок в игре один) любая фласка отменяется, баллы назад, и какая выпала бы, не говорится. Фласки можно пить подряд: повторная удача или удушение складываются, у каждой свои ' + ENV.REWARD_FLASK_MINUTES + ' мин.; повторный обмен – новый обмен, а удержание выпившего на ' + ENV.REWARD_FLASK_SWAP_EXTRA_MINUTES + ' мин. дольше за каждое прежнее. Лимит зависит от статуса и считается за стрим.',
-          ex: 'Обмен: у покупателя 10 и удушение, у случайного игрока 60 – теперь у покупателя 60, у игрока 10 и удушение, которое тронется через ' + ENV.REWARD_FLASK_SWAP_HOLD_MINUTES + ' мин., когда кончится удержание. Удача: первый Roll – шанс ' + ENV.ROLL_MAX + ' ' + ENV.REWARD_FLASK_LUCK_STEP + '%, ' + ENV.REWARD_FLASK_LUCK_THROWS + '-й – ' + chance(1) + '. Удушение: было 88, через 3 мин. – ' + Math.max(ENV.REWARD_FLASK_CHOKE_FLOOR, 88 - 3 * CHOKE) + '; новый Roll ' + ENV.ROLL_MAX + ' через минуту станет ' + Math.max(ENV.REWARD_FLASK_CHOKE_FLOOR, ENV.ROLL_MAX - CHOKE) + '.',
+          d: 'Выпадает одна из пяти фласок, действие – ' + ENV.Rewards_FLASK_MINUTES + ' мин.: обмен, удача и удушение – по 30%, круговерть и благословение – по 5%. ФЛАСКА ОБМЕНА: Roll покупателя меняется с Roll случайного игрока – не под щитом, Благодатью или другой фласкою обмена и не с тем же числом; обоих не перебрасывают, а сами они не бросают и не перебрасывают; щит, проклятие и очищение им доступны, проклясть их тоже можно; удержание – ' + ENV.Rewards_SWAP_HOLD_MINUTES + ' мин.; обмен полный: проклятие, Сглаз, щит, Благодать, оберег, удача и удушение уходят вместе с Roll к другому участнику, а перешедшие удача и удушение на время удержания замирают и потом идут оставшееся время; новую фласку пить можно, повторный обмен держит дольше. ФЛАСКА УДАЧИ: свои Roll идут от ' + ENV.Rewards_LUCK_FLOOR + ' до ' + ENV.ROLL_MAX + ', шанс выбить ' + ENV.ROLL_MAX + ' – ' + ENV.Rewards_LUCK_STEP + '% за каждый свой Roll, до ' + chance(1) + ' к ' + ENV.Rewards_LUCK_THROWS + '-му; проклятие не ложится, чужой переброс обычный. Проклятие сильнее удачи: проклятому она начинает действовать, когда проклятие спадёт. ФЛАСКА УДУШЕНИЯ: каждую минуту от выпивания Roll покупателя теряет ' + CHOKE + ', не ниже ' + ENV.Rewards_CHOKE_FLOOR + ' (Roll ниже не трогает), что бы он ни бросал; очищение её не снимает. Под круговертью удача вдвое слабее (Roll ' + LUCK_AGONY + '–' + ENV.Rewards_AGONY_LUCK_TOP + ', до ' + chance(0.5) + ' на ' + ENV.Rewards_AGONY_LUCK_TOP + '), удушение вдвое сильнее (−' + CHOKE * 2 + '); под благословением наоборот (удача ' + LUCK_BLESSED + '–' + ENV.ROLL_MAX + ' и до ' + chance(2) + ' на ' + ENV.ROLL_MAX + ', удушение −' + Math.max(1, Math.floor(CHOKE / 2)) + '). КРУГОВЕРТЬ ЧЕРНОМИРЬЯ: всем в чате, и молчащим, Roll от ' + ENV.ROLL_MIN + ' до ' + ENV.Rewards_AGONY_TOP + ', каждого с шансом ' + ENV.Rewards_AGONY_CURSE * 100 + '% проклинает, уже висящее проклятие удваивает (шаг вдвое меньше, на дне вдвое дольше), не спасает ничто, идущую удачу снимает, оставшееся удержание обмена удваивает и забирает всё, что раздал Светлояр, удвоенную Благодать тоже; ' + ENV.Rewards_FLASK_MINUTES + ' мин. любой бросок не выше ' + ENV.Rewards_AGONY_THROW_TOP + '. БЛАГОСЛОВЕНИЕ СВЕТЛОЯРА: всем в чате Roll от ' + ENV.Rewards_BLESS_FLOOR + ' до ' + ENV.ROLL_MAX + ' и щит или очищение с оберегом на ' + ENV.Rewards_BLESS_GUARD_MINUTES + ' мин. – дольше купленных (проклятым – очищение), уже идущие щит, Благодать и оберег удваивает, удушение и удержание обмена снимаются; ' + ENV.Rewards_FLASK_MINUTES + ' мин. любой бросок не ниже ' + ENV.Rewards_BLESS_THROW_FLOOR + '. Пока действует круговерть или благословение (' + ENV.Rewards_FLASK_MINUTES + ' мин., новая снимает прежнюю), работают только !roll, Доп. Roll и фласки, остальные награды возвращают баллы. Без своего Roll или когда обмену было бы не с кем меняться (например, игрок в игре один) любая фласка отменяется, баллы назад, и какая выпала бы, не говорится. Фласки можно пить подряд: повторная удача или удушение складываются, у каждой свои ' + ENV.Rewards_FLASK_MINUTES + ' мин.; повторный обмен – новый обмен, а удержание выпившего на ' + ENV.Rewards_SWAP_EXTRA_MINUTES + ' мин. дольше за каждое прежнее. Лимит зависит от статуса и считается за стрим.',
+          ex: 'Обмен: у покупателя 10 и удушение, у случайного игрока 60 – теперь у покупателя 60, у игрока 10 и удушение, которое тронется через ' + ENV.Rewards_SWAP_HOLD_MINUTES + ' мин., когда кончится удержание. Удача: первый Roll – шанс ' + ENV.ROLL_MAX + ' ' + ENV.Rewards_LUCK_STEP + '%, ' + ENV.Rewards_LUCK_THROWS + '-й – ' + chance(1) + '. Удушение: было 88, через 3 мин. – ' + Math.max(ENV.Rewards_CHOKE_FLOOR, 88 - 3 * CHOKE) + '; новый Roll ' + ENV.ROLL_MAX + ' через минуту станет ' + Math.max(ENV.Rewards_CHOKE_FLOOR, ENV.ROLL_MAX - CHOKE) + '.',
           val: function (r) {
             return rewardLimit(r, 'за стрим');
           },
