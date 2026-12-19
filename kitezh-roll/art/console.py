@@ -15,7 +15,13 @@ page('i3',f'''<div style="position:relative;width:300px;height:200px;overflow:hi
 <svg width="300" height="200" viewBox="0 0 380 122" preserveAspectRatio="xMidYMax meet" style="position:absolute;left:0;top:0">{art}</svg>
 <div style="position:absolute;left:22px;top:20px">{d.G(88)}</div>
 <b style="position:absolute;left:122px;top:30px;font:700 35px/34px 'Alegreya Sans SC';color:#fff;text-shadow:0 1px 5px #0f2c5c">Китеж<br>Roll</b></div>''')
-fr=lambda q,x:f'<iframe src="{P}/panel.html?demo={q}" style="position:absolute;left:{x}px;top:42px;border:0;width:318px;height:552px;zoom:1.21;border-radius:10px;box-shadow:0 10px 40px #12123a88"></iframe>'
-page('i4',f'''<div style="position:relative;width:1024px;height:768px;background:#CFC3F3"><svg width="1024" height="768" viewBox="0 0 1024 768" style="position:absolute;left:0;top:0"><path d="{d.wave(1024,430,12,4,768)}" fill="#4A78B8"/><path d="{d.wave(1024,560,14,4,768)}" fill="#2A3A86"/><g transform="translate(0 438)">{d.city(1024,330,'#1C1B52',2.7)}</g></svg>{fr("1",88)}{fr("off",440)}</div>''')
-J=[('i1',100,100,'logo-100x100'),('i5',512,512,'logo-512'),('i2',24,24,'taskbar-24x24'),('i3',300,200,'discovery-300x200'),('i4',1024,768,'screenshot-1024x768')]
+fr=lambda q,x,y=42:f'<iframe src="{P}/panel.html?demo={q}" style="position:absolute;left:{x}px;top:{y}px;border:0;width:318px;height:552px;zoom:1.21;border-radius:10px;box-shadow:0 10px 40px #12123a88"></iframe>'
+back=f'''<div style="position:relative;width:1024px;height:768px;background:#CFC3F3"><svg width="1024" height="768" viewBox="0 0 1024 768" style="position:absolute;left:0;top:0"><path d="{d.wave(1024,430,12,4,768)}" fill="#4A78B8"/><path d="{d.wave(1024,560,14,4,768)}" fill="#2A3A86"/><g transform="translate(0 438)">{d.city(1024,330,'#1C1B52',2.7)}</g></svg>'''
+page('i4',back+fr("1&me=velesmir",88)+fr("1&me=velesmir&tab=me",440)+'</div>')
+# Картинки с подписями по-английски, на них ссылается инструкция для проверяющих Twitch
+cap=lambda x,t:f'<b style="position:absolute;left:{x}px;top:14px;width:385px;text-align:center;font:700 23px/30px \'Alegreya Sans\';color:#221d52">{t}</b>'
+def guide(n,a,b): page(n,back+cap(106,a[1])+cap(532,b[1])+fr(a[0],88,48)+fr(b[0],440,48)+'</div>')
+guide('i6',('1&me=velesmir','“Game” tab during a stream'),('1&me=velesmir&hint=svetloyar','A tapped player: effects explained'))
+guide('i7',('1&me=velesmir&tab=hist','“History”: the viewer’s own events'),('off&tab=sum','“Results” after the stream'))
+J=[('i1',100,100,'logo-100x100'),('i5',512,512,'logo-512'),('i2',24,24,'taskbar-24x24'),('i3',300,200,'discovery-300x200'),('i4',1024,768,'screenshot-1024x768'),('i6',1024,768,'review-game'),('i7',1024,768,'review-history-results')]
 json.dump([dict(url=f'file://{S}/{n}.html',w=w,h=h,t=n=='i2',out=f'{D}/{o}.png') for n,w,h,o in J],open(S+'/j6.json','w'))
