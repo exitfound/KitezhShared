@@ -10,6 +10,7 @@
 | Страница расширений Twitch «Китеж Roll» | [пример без эфира и с ним](https://exitfound.github.io/KitezhShared/kitezh-roll/extension/panel.html?demo=1), `kitezh-roll/extension/` |
 | Логотип, значок, картинка каталога, скриншот | `kitezh-roll/images/` |
 | Скрипты, которыми нарисованы кристалл, Китеж на дне и картинки | `kitezh-roll/art/` |
+| Схема сил игры: картинка, исходники и как её собрать | [`kitezh-roll/scheme/`](kitezh-roll/scheme/) |
 
 ## Нарисовать картинки заново
 
@@ -27,4 +28,4 @@ PW=$(node -p "require.resolve('playwright')") node shot.cjs build/j6.json
 
 © 2026 exitfound, все права защищены: копировать и использовать содержимое без письменного разрешения нельзя, подробно – в [LICENSE](LICENSE).
 
-Шрифты Alegreya Sans и Alegreya Sans SC – по лицензии SIL OFL, тексты лицензий лежат рядом с ними.
+Шрифты Alegreya Sans, Alegreya Sans SC и Cormorant – по лицензии SIL OFL, тексты лицензий лежат рядом с ними.

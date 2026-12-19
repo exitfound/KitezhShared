@@ -1,0 +1,50 @@
+{
+ "ground": [
+  "#2e2b22",
+  "#282626",
+  "#242128",
+  "#251b22",
+  "#241318"
+ ],
+ "lines": [
+  "#e6d6ac",
+  "#cfc2ae",
+  "#b8acae",
+  "#b4928f",
+  "#b4766c"
+ ],
+ "sun": "#a68a54",
+ "ember": "#74302a",
+ "treeflow": [
+  "#f0e7cc",
+  "#e2d8c8",
+  "#d1c5c2",
+  "#cbacA6",
+  "#c59488"
+ ],
+ "netflow": [
+  "#bfb08c",
+  "#a39896",
+  "#9c7a76"
+ ],
+ "tree": "url(#treeflow)",
+ "root": "url(#treeflow)",
+ "leaf": "url(#treeflow)",
+ "net_up": "url(#netflow)",
+ "net_dn": "url(#netflow)",
+ "line_up": "#ecdcb2",
+ "line_dn": "#d68a78",
+ "head_up": "#f7f0da",
+ "head_dn": "#eed8cc",
+ "label": "#f8ecd0",
+ "title": "#fbeecb",
+ "halo": "#100e10",
+ "tint": "#5e2220",
+ "dark": {
+  "base": "#1d1b24",
+  "half": "#19171f",
+  "pole": "#0c0a0f",
+  "rim": "#0f0d14",
+  "rim_mix": 1
+ }
+}
