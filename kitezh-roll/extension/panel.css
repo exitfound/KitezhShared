@@ -20,8 +20,9 @@
 :root {
   --sky: #e8e1fb; --haze: #cfc3f3; --line: #ddd4f8; --sheet: #f8f6ff; --ink: #221d52; --soft: #564d8e;
   --coral: #ff7a5c; --night: #2a2a70; --deep: #12123a;
-  /* The depth of the lake, bright right under the wave and black at the bed */
-  --water: linear-gradient(#78b9dc, #396da6 22px, #2b5797 22%, #1b3475 46%, #0e1748 70%, #070926 88%, #04051a);
+  /* The depth of the lake, bright right under the wave, dark enough for white text from the first heading on, and
+     black at the bed */
+  --water: linear-gradient(#78b9dc, #33649f 14px, #2b5797 22%, #1b3475 46%, #0e1748 70%, #070926 88%, #04051a);
   /* One colour per effect, pale enough for the ink text on it */
   --fx-c: #cdb2f8; --fx-s: #a6c9fb; --fx-b: #ffe07f; --fx-w: #b4e5a4; --fx-f: #8fe0dc; --fx-l: #ffc27d; --fx-k: #f3a6c3;
   --body: 'Alegreya Sans', system-ui, sans-serif; --name: 'Alegreya Sans SC', var(--body);
@@ -114,7 +115,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .me { display: inline-block; max-width: 100%; border-radius: 6px; padding: 0 6px; background: #b0005a; color: #fff; }
 .title .nick.me, .tile .nick.me, .top .nick.me { width: fit-content; }
 .tile .nick.me { margin-left: -4px; }
-.show-me { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 6px 10px; background: var(--sheet); color: #b0005a; font: 700 14px/1.2 var(--body); cursor: pointer; }
+.show-me { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 9px 10px; background: var(--sheet); color: #b0005a; font: 700 14px/1.2 var(--body); cursor: pointer; }
 .show-me:hover { background: #fff; }
 .show-me:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -171,7 +172,7 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .note { margin: 6px 3px 0; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
 .note + .tiles { margin-top: 5px; }
 .stale { margin: 0 3px 6px; font-size: 14px; font-weight: 700; }
-.refresh { display: block; min-width: 130px; margin: 0 auto 10px; border: 0; border-radius: 8px; padding: 7px 14px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--body); cursor: pointer; }
+.refresh { display: block; min-width: 130px; margin: 0 auto 10px; border: 0; border-radius: 8px; padding: 9px 14px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--body); cursor: pointer; }
 .refresh:hover { background: #352e78; }
 .refresh:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 .stale + .refresh { margin: 0 3px 8px; }
@@ -182,10 +183,13 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .low .head { height: 38px; }
 .low .head .logo { width: 26px; height: 26px; }
 .low .tabs { margin-bottom: 5px; }
-.low .tabs button { padding: 3px 0; font-size: 14px; }
+.low .tabs button { padding: 6px 0; font-size: 14px; }
 /* A narrow window on the video gets one column and the name on one line */
 .narrow .head .name { font-size: 17px; }
 .narrow .head .logo { width: 26px; height: 26px; }
+/* The window on the video is titled by Twitch, so it starts from the tabs */
+.component .head { display: none; }
+.component .tabs { margin-top: 10px; }
 /* The effects of a title holder go under the nick */
 .narrow .title { flex-wrap: wrap; }
 .narrow .title .fx { order: 1; width: 100%; flex-direction: row; gap: 4px; }
@@ -200,23 +204,27 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 /* ---------- the panel's tabs, the hints, the viewer's card, the stream's results ---------- */
 :root { --bar-c: #8a63e0; --bar-s: #4f8fe8; --bar-b: #e0aa1a; --bar-w: #4fae3a; --bar-f: #22a8a2; --bar-l: #f08a1c; --bar-k: #d9568a; }
 .tabs { display: flex; gap: 3px; margin: 0 10px 8px; padding: 3px; border-radius: 10px; background: var(--haze); flex: none; }
-.tabs button { flex: 1; border: 0; border-radius: 8px; padding: 5px 0; background: none; color: var(--ink); font: 700 15px/1.2 var(--body); cursor: pointer; }
+.tabs button { flex: 1; border: 0; border-radius: 8px; padding: 8px 0; background: none; color: var(--ink); font: 700 15px/1.2 var(--body); cursor: pointer; }
 .tabs button.on { background: var(--ink); color: #fff; }
 .tabs button:not(.on):hover { background: rgba(255, 255, 255, .55); }
 .tabs button:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
 [data-hint] { cursor: pointer; }
 [data-hint]:hover { box-shadow: inset 0 0 0 2px #7d68e6; }
+[data-hint]:focus-visible, .legend:focus-visible, .close:focus-visible, .lg summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.sheet .card:focus { outline: none; }
+/* For a screen reader alone */
+.say { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .tip { margin: 8px 3px 0; font-size: 13px; line-height: 16px; color: var(--soft); }
-.legend { display: block; width: 100%; margin-top: 5px; border: 0; border-radius: 8px; padding: 6px 10px; background: var(--sheet); color: var(--ink); font: 700 14px/1.2 var(--body); cursor: pointer; }
+.legend { display: block; width: 100%; margin-top: 5px; border: 0; border-radius: 8px; padding: 9px 10px; background: var(--sheet); color: var(--ink); font: 700 14px/1.2 var(--body); cursor: pointer; }
 .legend:hover { background: #fff; }
 
 .sheet { position: fixed; inset: 0; z-index: 10; background: rgba(18, 18, 58, .45); display: flex; align-items: flex-end; }
 .sheet .card { width: 100%; max-height: 88%; overflow-y: auto; background: var(--sheet); border-radius: 14px 14px 0 0; padding: 10px 10px 8px; animation: up .22s ease-out both; scrollbar-width: thin; }
 .sheet h2 { padding: 0 3px 6px; align-items: center; }
 .sheet h2 .v { font-size: 26px; font-weight: 800; }
-.sheet h2 .nick { font-size: 19px; }
+.sheet h2 .nick { font-size: 19px; white-space: normal; overflow-wrap: anywhere; }
 .sheet .none { margin: 6px 3px; color: var(--soft); }
-.close { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 8px; padding: 7px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--body); cursor: pointer; }
+.close { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 8px; padding: 9px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--body); cursor: pointer; }
 @keyframes up { from { transform: translateY(40%); opacity: 0; } }
 
 .fxrow { padding: 7px 3px; border-top: 1px solid var(--line); }
@@ -246,7 +254,6 @@ h2 span { font-size: 14px; font-weight: 500; text-align: right; }
 .mehead .nick { display: block; width: fit-content; font-size: 20px; line-height: 24px; font-weight: 800; margin: 1px 0; }
 .mehead .sub { display: block; font-size: 14.5px; line-height: 17px; font-weight: 700; }
 .mehead .v { font-size: 50px; line-height: 50px; font-weight: 800; }
-.mecard .status { margin: 6px 0 0; font-weight: 700; font-size: 14.5px; line-height: 17px; }
 .mecard.ask { text-align: center; padding: 14px 12px; }
 .mecard.ask p { margin: 3px 0; font-size: 14.5px; line-height: 18px; }
 .mecard.ask .big { font-weight: 700; font-size: 16px; }

@@ -2,41 +2,6 @@
    A broadcast is shown once the stream's video has caught up with it (the viewer's latency from
    onContext), so the panel never names a new title before the viewer sees the throw on stream. */
 
-// Sample data for ?demo=1, for ?demo=off (no stream) and for a look at the page outside Twitch. With
-// ?me=<nick> the page takes the viewer for that player, with ?ask=1 it asks who they are
-var DEMO = {
-  v: 1, live: true, max: 100, best: ['ladoga_kot', 97], worst: ['gusli_bro', 3], mass: null, more: 0,
-  // [nick, roll, effects with minutes, own throws, free Roll left]. The effects' letters are those of
-  // docs/EXTENSION.md «Формат снимка»
-  players: [['ladoga_kot', 97, '', 7, 0], ['svetloyar', 81, 's22l12/8', 5, 1], ['pereplut', 74, '', 4, 0], ['velesmir', 64, 'f9', 6, 0],
-    ['bereginya', 58, 'b41', 3, 1], ['zvonar_77', 40, 'g52', 9, 0], ['domovoy', 22, 'g41/45', 2, 2], ['lesovik', 15, 'w26k6', 5, 0], ['gusli_bro', 3, 'c25/18k11', 8, 0]],
-  month: { m: '2026-12', final: false, streams: 6, more: [0, 0],
-    best: [['ladoga_kot', 3, 1, ''], ['svetloyar', 2, 2, ''], ['velesmir', 1, 3, '']],
-    worst: [['gusli_bro', 3, 1, ''], ['zvonar_77', 2, 2, ''], ['domovoy', 1, 3, '']],
-    // Every player of the month as [nick, best titles, worst titles, streams played]
-    all: [['ladoga_kot', 3, 0, 6], ['svetloyar', 2, 0, 5], ['velesmir', 1, 0, 6], ['gusli_bro', 0, 3, 4], ['zvonar_77', 0, 2, 6],
-      ['domovoy', 0, 1, 3], ['bereginya', 0, 0, 5], ['pereplut', 0, 0, 2], ['lesovik', 0, 0, 4]] },
-  last: { m: '2026-11', best: ['velesmir'], worst: ['domovoy'] },
-  rules: { curse: [75, 10, 25, 30], full: { c: 30, g: 60, s: 30, b: 60, w: 30, f: 10, l: 15, k: 15 }, luck: [50, 2, 20], choke: 5, chokeMin: 10, min: 1,
-    perk: 60, mass: [10, 25, 50, 90, 75], flask: 15, guard: 45 }
-};
-DEMO.sum = { day: '2026-12-15', minutes: 72, throws: 31, curses: 4, flasks: 5, rerolls: 6, shields: 2, cleanses: 1,
-  hundred: [], one: [['gusli_bro', 1]], thrower: ['zvonar_77', 9], villain: ['pereplut', 3], cursed: ['gusli_bro', 2],
-  shielded: ['svetloyar', 2], cleansed: ['lesovik', 1], blessed: ['bereginya', 2], flask: ['luck', 3] };
-// Each player's history, aligned with players, as «code minute.other.a.b» newest first (src/roll/extension.py)
-DEMO.hist = ['r71..97;b58..1.93;s52', '', '', 'f70.7.15.64;P66.2.71.15;r63..71;a58.8.0.7;C54.5..33;p49.8.12.47;e41..88;r32..52',
-  '', '', '', '', 'k69;c67.3;a58...3;P49.3.12.47'];
-// The same stream after it ended, with its results instead of the effects
-var DEMO_OFF = JSON.parse(JSON.stringify(DEMO));
-DEMO_OFF.live = false;
-DEMO_OFF.players.forEach(function (p) { p[2] = ''; });
-// Past ten players the rest are only counted
-DEMO_OFF.hist.splice(8, 0, '', '', '', '', '', '');
-DEMO_OFF.players.splice(8, 0, ['vodyanoy', 12, '', 2, 1], ['kikimora', 11, '', 4, 0], ['leshy_77', 9, '', 3, 0],
-  ['polkan', 8, '', 1, 2], ['zhar_ptica', 6, '', 2, 1], ['bayun', 4, '', 5, 0]);
-DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, throws: 63, curses: 7, flasks: 9, rerolls: 12, shields: 4, cleanses: 2,
-  hundred: [['ladoga_kot', 2]], one: [['gusli_bro', 2], ['domovoy', 1]], thrower: ['zvonar_77', 14], villain: ['pereplut', 4], cursed: ['gusli_bro', 3],
-  shielded: ['svetloyar', 3], cleansed: ['lesovik', 2], blessed: ['bereginya', 3], flask: ['choke', 4] });
 (function () {
   'use strict';
 
@@ -49,11 +14,15 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   var SHOWN = 10;
 
   // The bot broadcasts at least every 10 s, so silence means a lost connection. The page says so after LOST_MS
-  // and reloads after RELOAD_MS, sooner when it opened without the segment. docs/EXTENSION.md «Связь с Twitch»
+  // and reloads after RELOAD_MS, sooner when it opened without the segment
   var LOST_MS = 50000;
   var RELOAD_MS = { empty: 15000, live: 120000, offline: 900000 }, RELOAD_MAX_MS = 3600000;
   // How often the silence is measured
   var WATCH_MS = 5000;
+
+  // The game's own defaults, for a hint opened on a snapshot that names no settings
+  var RULES = { curse: [75, 10, 25, 30], full: { c: 30, g: 60, s: 30, b: 60, w: 30, f: 10, l: 15, k: 15 }, luck: [50, 2, 20],
+    choke: 5, chokeMin: 10, min: 1, perk: 60, mass: [10, 25, 50, 90, 75], flask: 15, guard: 45 };
 
   // How long a changed number runs
   var COUNT_MS = 700;
@@ -79,10 +48,11 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // The last broadcast, the reloads since one came, and whether the page says the connection is lost
   var heardAt = Date.now(), tries = 0, lost = false;
   var $ = function (id) { return document.getElementById(id); };
-  // The panel under the stream splits the game into tabs, the window on the video keeps its one screen
-  // The panel and the window on the video carry the whole page, a fullscreen overlay would not
+  // The panel and the window on the video carry the whole page with its tabs, a fullscreen overlay one screen of it
   var anchor = params.get('anchor') || 'panel', tabbed = anchor !== 'video_overlay';
   document.body.classList.toggle('tabbed', tabbed);
+  // Twitch frames the window on the video under the extension's own title, which the page must not repeat
+  document.body.classList.toggle('component', anchor === 'component');
   // The open tab, when the snapshot on screen came (its minutes count from it), whose hint is open
   var tab = params.get('tab') || 'now', gotAt = Date.now(), sheetFor = null, sheetHtml = null;
 
@@ -104,7 +74,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // The viewer's own nick stands out wherever it is, for them alone
-  function nickname(nick) { return '<span class="nick' + (nick === me ? ' me' : '') + '">' + esc(nick) + '</span>'; }
+  function nickname(nick) { return '<span class="nick' + (nick === me ? ' me' : '') + '" title="' + esc(nick) + '">' + esc(nick) + '</span>'; }
   function nicks(list) { return list.map(function (n) { return '<b' + (n === me ? ' class="me"' : '') + '>' + esc(n) + '</b>'; }).join(' · '); }
 
   // The form a number asks for in the viewer's language, as in «6 стримов». forms are one, few, many
@@ -119,10 +89,11 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   function effects(player) {
     return (player ? player[2] : '').replace(/[^a-z]/g, '').split('').filter(function (c) { return TEXT.effects[c]; });
   }
-  // The numbers behind each letter, as {c: {n: 25, m: 18}}. Minutes count down from the snapshot's arrival
+  // The numbers behind each letter, as {c: {n: 25, m: 18}}, with the luck's top (t) when it is not the game's own.
+  // Minutes count down from the snapshot's arrival
   function fxInfo(player) {
-    var out = {}, re = /([a-z])(\d+)?(?:\/(\d+))?/g, m, s = player ? player[2] : '';
-    while ((m = re.exec(s))) out[m[1]] = { n: m[2] === undefined ? null : Number(m[2]), m: m[3] === undefined ? null : Number(m[3]) };
+    var out = {}, re = /([a-z])(\d+)?(?:\/(\d+))?(?:\/(\d+))?/g, m, s = player ? player[2] : '';
+    while ((m = re.exec(s))) out[m[1]] = { n: m[2] === undefined ? null : Number(m[2]), m: m[3] === undefined ? null : Number(m[3]), t: m[4] === undefined ? null : Number(m[4]) };
     return out;
   }
   // Whole minutes left now, rounded up as the game rounds them
@@ -133,8 +104,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // The curse carries its ceiling first and its minutes second. Every other effect, the evil eye
   // included, carries its minutes first
   function minutesOf(c, e) { return c === 'c' ? left(e.m) : left(e.n); }
-  // The game's settings the hints name. A snapshot without them comes from an older game, and the demo's stand in
-  function rules() { return (state && state.rules) || DEMO.rules; }
+  // The game's settings the hints name
+  function rules() { return (state && state.rules) || RULES; }
   function playerOf(nick) { return state ? state.players.filter(function (p) { return p[0] === nick; })[0] : null; }
   // The panel names each effect with its minutes, «Щит 22 мин.», the falling curse with its ceiling,
   // «Проклятие макс. 55». The window on the video keeps the plain names
@@ -166,8 +137,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     if (!tabbed || fx.length <= most) return { shown: fx, rest: 0 };
     return { shown: fx.slice(0, most), rest: fx.length - most };
   }
-  // Only the panel's tiles open a hint, the window on the video stays as it is
-  function hintable(nick, fx) { return tabbed && fx.length ? ' data-hint="' + esc(nick) + '" tabindex="0" role="button"' : ''; }
+  // Every player's tile opens a hint in a page with tabs. Without effects it still gives the whole nick
+  function hintable(nick) { return tabbed ? ' data-hint="' + esc(nick) + '" tabindex="0" role="button"' : ''; }
   // Title holders carry their effects as coloured plates, the other players name them in a line
   function plates(fx, nick) {
     var was = fxBefore(nick), cap = capped(soonest(fx, fxInfo(playerOf(nick))), TITLE_FX);
@@ -207,16 +178,16 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     // A new holder gets a gleam over the best title, the worst goes under the water for a moment
     var moved = !before ? '' : before[kind] !== holder[0] ? (kind === 'best' ? ' crowned' : ' sunk')
       : rollBefore(holder[0]) !== holder[1] ? ' fresh' : '';
-    return '<div class="title ' + kind + moved + (tabbed && fx.length ? ' has-fx' : '') + '"' + hintable(holder[0], tap ? [kind] : fx) + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
+    return '<div class="title ' + kind + moved + (tabbed && fx.length ? ' has-fx' : '') + '"' + (tap ? hintable(holder[0]) : '') + '><div class="who"><span class="t">' + esc(label) + '</span>' + nickname(holder[0]) + '</div>'
       + plates(fx, holder[0]) + value(holder[1], rollBefore(holder[0])) + '</div>';
   }
 
-  function tile(player) {
+  function tile(player, live) {
     var fx = soonest(effects(player), fxInfo(player)), was = fxBefore(player[0]), from = rollBefore(player[0]);
     // The old colours stay below while the new ones pour over them
     var poured = !!before && !same(was, fx), info = fxInfo(player), cap = capped(fx, TILE_FX);
     return '<div class="tile' + (from !== undefined && from !== player[1] ? ' fresh' : '') + '"' + bands(poured ? was : fx)
-      + hintable(player[0], fx) + '>'
+      + (live ? hintable(player[0]) : '') + '>'
       + (poured ? '<i class="pour"' + bands(fx) + '></i>' : '')
       + (cap.rest ? '<span class="nk">' + nickname(player[0]) + '<span class="more">' + esc(fill(TEXT.moreFx, { n: cap.rest })) + '</span></span>' : nickname(player[0])) + value(player[1], from)
       + (fx.length ? '<span class="line' + (poured ? ' new' : '') + '">' + cap.shown.map(function (c, i) {
@@ -266,7 +237,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
   function tiles(players, after, live) {
     return '<div class="tiles' + (live ? '' : ' flat') + '">' + players.map(function (p) {
-      return tile(live ? p : [p[0], p[1], '']);
+      return tile(live ? p : [p[0], p[1], ''], live);
     }).join('') + after + '</div>';
   }
 
@@ -366,7 +337,7 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   }
   function fxRow(c, e) {
     var mins = e ? minutesOf(c, e) : null, extra = '', full = rules().full[c];
-    if (c === 'l' && e && e.m !== null) extra = '<span class="chance">' + esc(fill(TEXT.chance, { n: e.m, max: state ? state.max : 100 })) + '</span>';
+    if (c === 'l' && e && e.m !== null) extra = '<span class="chance">' + esc(fill(TEXT.chance, { n: e.m, max: e.t || (state ? state.max : 100) })) + '</span>';
     var html = '<div class="fxrow"><div class="fxtop"><span class="e ' + c + '"><svg aria-hidden="true"><use href="#i-' + c + '"/></svg>' + esc(TEXT.effects[c]) + '</span>'
       + extra + (mins !== null ? '<span class="left">' + esc(fill(TEXT.min, { n: mins })) + '</span>' : '') + '</div>';
     if (mins !== null && full) html += '<div class="bar ' + c + '"><i style="width:' + Math.round(100 * Math.min(1, mins / full)) + '%"></i></div>';
@@ -392,12 +363,14 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // its scroll and its opened entries and does not slide in anew
   function sheet(what, again) {
     sheetFor = what;
-    var box = $('sheet'), html;
+    var box = $('sheet'), html, name;
     if (what === '?') {
       html = legend();
+      name = TEXT.legendHead;
     } else if (what.charAt(0) === '!') {
       var kind = what.slice(1), mins = state && state.mass === kind ? left(state.massMin === undefined ? null : state.massMin) : null;
       if (!TEXT.massName[kind] || mins === null) { closeSheet(); return; }
+      name = TEXT.massName[kind];
       html = '<div class="fxrow"><div class="fxtop">' + plate(kind, '', TEXT.massName[kind]) + '<span class="left">' + esc(fill(TEXT.min, { n: mins })) + '</span></div>'
         + '<div class="bar ' + kind + '"><i style="width:' + Math.round(100 * Math.min(1, mins / flaskMinutes())) + '%"></i></div><p>' + esc(massText(kind)) + '</p></div>';
     } else {
@@ -406,14 +379,16 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       var held = state.best && state.best[0] === p[0] ? 'best' : state.worst && state.worst[0] === p[0] ? 'worst' : null;
       var title = held ? '<div class="fxrow"><div class="fxtop">' + plate(held, '', TEXT.titleName[held]) + '</div><p>'
         + esc(fill(TEXT.titleHint[held], { perk: rules().perk })) + '</p></div>' : '';
+      name = p[0];
       html = '<h2>' + nickname(p[0]) + '<span class="v">' + esc(p[1]) + '</span></h2>' + title
         + (soonest(effects(p), info).map(function (c) { return fxRow(c, info[c]); }).join('') || (title ? '' : '<p class="none">' + esc(TEXT.noFx) + '</p>'));
     }
-    html = '<div class="card" role="dialog" aria-modal="true">' + html + '<button type="button" class="close">' + esc(TEXT.close) + '</button></div>';
+    html = '<div class="card" role="dialog" aria-modal="true" tabindex="-1" aria-label="' + esc(name) + '">' + html + '<button type="button" class="close">' + esc(TEXT.close) + '</button></div>';
     var card = box.querySelector('.card');
     if (again && card && html === sheetHtml) return;
     var scroll = again && card ? card.scrollTop : 0;
     var opened = again && card ? Array.prototype.map.call(card.querySelectorAll('details'), function (d) { return d.open; }) : [];
+    var at = again && card ? Array.prototype.indexOf.call(card.querySelectorAll(SHEET_STOPS), document.activeElement) : -1;
     box.innerHTML = sheetHtml = html;
     card = box.querySelector('.card');
     if (again) {
@@ -422,8 +397,21 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       card.scrollTop = scroll;
     }
     box.hidden = false;
+    // The page behind an open sheet takes no focus, which goes into the sheet and stays on its place there
+    behind(true);
+    (card.querySelectorAll(SHEET_STOPS)[at] || card).focus({ preventScroll: true });
   }
-  function closeSheet() { sheetFor = sheetHtml = null; $('sheet').hidden = true; }
+  // Closing puts the focus back on what opened the sheet, as it is drawn now
+  function closeSheet() {
+    var opener = sheetFor === '?' ? '.legend' : '[data-hint="' + CSS.escape(sheetFor || '') + '"]';
+    sheetFor = sheetHtml = null;
+    $('sheet').hidden = true;
+    behind(false);
+    var back = $('body').querySelector(opener);
+    if (back) back.focus({ preventScroll: true });
+  }
+  var SHEET_STOPS = 'summary, button';
+  function behind(on) { ['tabs', 'body'].forEach(function (id) { $(id).inert = on; }); }
 
   // ---------- the viewer's own tab ----------
   // A player's place in the whole stream, the list's index plus the players cut before it (gaps)
@@ -478,7 +466,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
 
   // ---------- the viewer's history ----------
   // An event's colour, from the effect it is about, a mass flask's own, or a plain throw
-  var EV_COLOUR = { c: 'c', C: 'c', g: 'g', s: 's', B: 'b', w: 'w', W: 'w', u: 'w', l: 'l', k: 'k', f: 'f', F: 'f', a: 'agony', b: 'blessing' };
+  var EV_COLOUR = { c: 'c', C: 'c', g: 'g', s: 's', B: 'b', w: 'w', W: 'w', u: 'w', v: 'w', l: 'l', k: 'k', f: 'f', F: 'f', a: 'agony', b: 'blessing',
+    t: 'k', T: 'k', n: 'k', N: 'k' };
   // When it was, minutes ago during the stream and the minute of the stream after it
   function when(s, minute) {
     if (!s.live) return fill(TEXT.atMinute, { n: minute + 1 });
@@ -504,9 +493,9 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
       if (type === 'b' && a === '1') line += esc(TEXT.ev.massShield);
       if (type === 'b' && a === '2') line += esc(TEXT.ev.massCleanse);
     }
-    var text = line.replace('{who}', who).replace(/\{a\}/g, esc(a)).replace(/\{b\}/g, esc(b));
-    // A roll stays on one line with its word
-    text = text.replace(/(Roll |было |стало |стал |выбил )?\d+/g, function (m) { return '<span class="nw">' + m + '</span>'; });
+    // A roll stays on one line with the word before it, in any language
+    var text = line.replace(/(\S+ )?\{([ab])\}/g, function (m, word, k) { return '<span class="nw">' + (word || '') + esc(k === 'a' ? a : b) + '</span>'; })
+      .replace('{who}', function () { return who; });
     var colour = EV_COLOUR[type], at = when(s, +f[0] || 0);
     return '<div class="hrow"><i class="dot' + (colour ? ' ' + colour : '') + '"></i><div><p>' + text + '</p>'
       + (at ? '<span class="ago">' + esc(at) + '</span>' : '') + '</div></div>';
@@ -580,7 +569,8 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     }
     live.classList.toggle('on', !!state.live && !lost);
     live.textContent = lost ? TEXT.lost : state.live ? TEXT.live : TEXT.offline;
-    var parts, body = $('body'), scroll = body.scrollTop;
+    var parts, body = $('body'), scroll = body.scrollTop, focused = place(document.activeElement);
+    say(before);
     if (tabbed) {
       tabsBar();
       parts = tab === 'me' ? [mePart(state), myMonth(state)]
@@ -597,7 +587,22 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     $('under').innerHTML = parts[1];
     settle();
     body.scrollTop = scroll;
+    var again = focused && !sheetFor && document.querySelector(focused);
+    if (again) again.focus({ preventScroll: true });
     countUp();
+  }
+  // The selector that finds a control again after the page is drawn anew, or null for one outside it
+  function place(el) {
+    if (!el || !el.closest('#tabs, #body')) return null;
+    var key = ['data-hint', 'data-tab'].filter(function (k) { return el.hasAttribute(k); })[0];
+    return key ? '[' + key + '="' + CSS.escape(el.getAttribute(key)) + '"]' : el.tagName === 'BUTTON' ? '.' + el.className : null;
+  }
+  // A screen reader hears of a title that changed hands, not of every number on the page
+  function say(was) {
+    if (!was) return;
+    var news = ['best', 'worst'].filter(function (k) { return state[k] && state[k][0] !== was[k]; })
+      .map(function (k) { return TEXT[k] + ' ' + state[k][0] + ', ' + state[k][1]; });
+    if (news.length) $('say').textContent = news.join('. ');
   }
 
   function refresh() { return '<button type="button" class="refresh">' + esc(TEXT.refresh) + '</button>'; }
@@ -753,6 +758,14 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
     $('body').scrollTop = 0;
     render();
   });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && sheetFor) closeSheet();
+    var hint = event.key === 'Enter' || event.key === ' ' ? event.target.closest('[data-hint]') : null;
+    if (!hint) return;
+    // A space would scroll the page
+    event.preventDefault();
+    sheet(hint.getAttribute('data-hint'));
+  });
   $('sheet').addEventListener('click', function (event) {
     if (event.target === $('sheet') || event.target.classList.contains('close')) closeSheet();
   });
@@ -770,16 +783,23 @@ DEMO_OFF.sum = Object.assign({}, DEMO.sum, { day: '2026-12-14', minutes: 163, th
   // Text measured in a fallback font has another height
   if (document.fonts) document.fonts.ready.then(settle);
 
+  function play(demo) {
+    if (params.get('mass')) { demo.mass = params.get('mass'); demo.massMin = 12; }
+    apply(demo);
+    if (params.get('hint')) sheet(params.get('hint'));
+  }
   var ext = window.Twitch && window.Twitch.ext;
   if (params.get('demo') || !ext) {
     // Twitch's helper is loaded outside Twitch too, so the demo is not its page, and ?me= names the viewer
     ext = null;
-    var demo = params.get('demo') === 'off' ? DEMO_OFF : DEMO;
-    if (params.get('mass')) { demo.mass = params.get('mass'); demo.massMin = 12; }
     me = params.get('me');
     canAsk = params.get('ask') === '1';
-    apply(window.KITEZH_DEMO || demo);
-    if (params.get('hint')) sheet(params.get('hint'));
+    if (window.KITEZH_DEMO) { play(window.KITEZH_DEMO); return; }
+    render();
+    var samples = document.createElement('script');
+    samples.src = 'demo.js';
+    samples.onload = function () { play(window.KITEZH_SAMPLES[params.get('demo') === 'off' ? 'off' : 'on']); };
+    document.body.appendChild(samples);
     return;
   }
   ext.onContext(function (context) {

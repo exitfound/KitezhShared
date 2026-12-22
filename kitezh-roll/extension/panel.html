@@ -8,8 +8,8 @@
 </head>
 <body>
 <!-- The game's page for the panel under the stream (318 × 500), the window on the video and the Twitch app's panel in
-     place of the chat. It reads the snapshot in the channel's segment on open and every broadcast after, docs/EXTENSION.md.
-     Flags for a run without Twitch: ?language=<code>, ?demo=1|off, ?me=<nick>, ?tab=me|sum, ?hint=<nick>|?,
+     place of the chat. It reads the snapshot in the channel's segment on open and every broadcast after.
+     Flags for a run without Twitch, on the samples of demo.js: ?language=<code>, ?demo=1|off, ?me=<nick>, ?tab=me|sum, ?hint=<nick>|?,
      ?mass=agony|blessing, ?anchor=video_overlay -->
 <header class="head">
   <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50.0 5.0L89.0 27.5L50.0 25.0Z" fill="#A8C4E2"/><path d="M89.0 27.5L71.7 62.5L50.0 25.0Z" fill="#4C93BE"/><path d="M89.0 27.5L89.0 72.5L71.7 62.5Z" fill="#3D6398"/><path d="M89.0 72.5L50.0 95.0L71.7 62.5Z" fill="#303876"/><path d="M50.0 95.0L28.3 62.5L71.7 62.5Z" fill="#38528A"/><path d="M50.0 95.0L11.0 72.5L28.3 62.5Z" fill="#4170A2"/><path d="M11.0 72.5L11.0 27.5L28.3 62.5Z" fill="#73A8CE"/><path d="M11.0 27.5L50.0 25.0L28.3 62.5Z" fill="#B5CBE8"/><path d="M11.0 27.5L50.0 5.0L50.0 25.0Z" fill="#F0EAFF"/><path d="M50.0 25.0L71.7 62.5L28.3 62.5Z" fill="#FF9478"/><path d="M50.0 5.0L89.0 27.5L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 27.5L71.7 62.5L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 27.5L89.0 72.5L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M89.0 72.5L50.0 95.0L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 95.0L28.3 62.5L71.7 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 95.0L11.0 72.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 72.5L11.0 27.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 27.5L50.0 25.0L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M11.0 27.5L50.0 5.0L50.0 25.0Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 25.0L71.7 62.5L28.3 62.5Z" fill="none" stroke="#FFFFFF" stroke-width="2.4000000000000004" stroke-linejoin="round"/><path d="M50.0 5.0L89.0 27.5L89.0 72.5L50.0 95.0L11.0 72.5L11.0 27.5Z" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="round"/></svg>
@@ -17,7 +17,8 @@
   <span class="live" id="live" hidden></span>
 </header>
 <nav class="tabs" id="tabs" hidden></nav>
-<main class="body" id="body" aria-live="polite">
+<p class="say" id="say" aria-live="polite"></p>
+<main class="body" id="body">
   <div class="part" id="sky"></div>
   <!-- The lake is drawn once and only its text changes, or its light would jump with every snapshot -->
   <div class="water" id="water" hidden>
