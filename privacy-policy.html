@@ -36,7 +36,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
   <li>последние ходы, которые касались игрока за эфир: его броски, кто его перебросил, проклял или очистил, с кем он обменялся Roll, что дала ему массовая награда;</li>
   <li>титулы за стрим, сколько титулов у игрока за месяц и его место в топе месяца, рекорды эфира: кто чаще всех бросал, проклинал, был проклят, защищался, очищался.</li>
 </ul>
-<p>Это видят все, кому доступно расширение. Ходы и титулы бот канала пишет и в открытый чат, но участников массовой награды он там по нику не перечисляет: их ники показывает только расширение.</p>
+<p>Это видят все, кому доступно расширение. Ходы и титулы бот канала пишет и в открытый чат, но участников массовой награды он там по нику не перечисляет. Их ники показывают расширение и, если владелец канала включил игру на экране, сама трансляция: до 40 ников за одну награду.</p>
 
 <h2>Если вы нажали «Показать меня в списке»</h2>
 <p>Twitch спросит, можно ли назвать расширению ваш аккаунт. После согласия страница получает от Twitch номер вашего аккаунта, находит по нему ваш ник среди игроков и выделяет его. Выделение видите только вы. Номер остаётся на открытой странице: ни боту, ни владельцу канала она его не передаёт и никуда не записывает. Без согласия всё остальное работает так же. Отозвать его можно в настройках своего аккаунта Twitch.</p>
@@ -51,7 +51,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 </ul>
 
 <h2>Откуда берутся данные и где хранятся</h2>
-<p>Результаты игры ведёт бот канала в своей базе. В расширение он передаёт только перечисленное выше, через службу настроек расширений Twitch. Там лежит последний снимок игры, каждый новый заменяет прежний.</p>
+<p>Результаты игры ведёт бот канала в своей базе. В расширение он передаёт только перечисленное выше, через службу настроек расширений Twitch. Там лежит последний снимок игры, каждый новый заменяет прежний. В базе бота результаты хранятся без срока, чтобы считать титулы и итоги месяцев, и удаляются по просьбе.</p>
 <p>Расширение открывается внутри Twitch, и Twitch обрабатывает данные зрителей по <a href="https://www.twitch.tv/p/legal/privacy-notice/">своим правилам</a>.</p>
 
 <h2>Как убрать свои данные</h2>
@@ -76,7 +76,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
   <li>the latest moves of the stream that touched a player: their rolls, who rerolled, cursed or cleansed them, whom they swapped Roll with, what a mass reward gave them;</li>
   <li>their titles for the stream, how many titles they took this month and their place in the monthly top, and the stream's records: who threw, cursed, was cursed, shielded or cleansed most often.</li>
 </ul>
-<p>Everyone who can open the extension sees it. The channel's bot also posts moves and titles in the public chat, but it does not name there the people a mass reward reached: only the extension shows their usernames.</p>
+<p>Everyone who can open the extension sees it. The channel's bot also posts moves and titles in the public chat, but it does not name there the people a mass reward reached. Their usernames are shown by the extension and, when the channel owner has the game on screen, by the stream itself: up to 40 usernames per reward.</p>
 
 <h2>If you press “Показать меня в списке” (show me in the list)</h2>
 <p>Twitch asks whether it may tell the extension your account. Once you agree, the page gets your account's id from Twitch, finds your username among the players by it and highlights it. Only you see the highlight. The id stays on the open page: it passes it neither to the bot nor to the channel owner, and stores it nowhere. Without your consent everything else works the same. You can withdraw it in your Twitch account settings.</p>
@@ -91,7 +91,7 @@ section + section { margin-top: 48px; padding-top: 32px; border-top: 1px solid v
 </ul>
 
 <h2>Where the data comes from and where it is kept</h2>
-<p>The channel's bot keeps the game's results in its own database. It passes only the items listed above to the extension, through the Twitch Extension Configuration Service. The service holds the latest snapshot of the game, and each new one replaces it.</p>
+<p>The channel's bot keeps the game's results in its own database. It passes only the items listed above to the extension, through the Twitch Extension Configuration Service. The service holds the latest snapshot of the game, and each new one replaces it. In the bot's database the results are kept with no time limit, to count titles and monthly results, and are deleted on request.</p>
 <p>The extension runs inside Twitch, which handles viewers' data under <a href="https://www.twitch.tv/p/legal/privacy-notice/">its own privacy notice</a>.</p>
 
 <h2>Removing your data</h2>
